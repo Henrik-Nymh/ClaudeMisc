@@ -49,7 +49,11 @@ Durable facts worth knowing in every future session go here (environment
 quirks, gotchas, decisions and why). Keep each one to a line or two.
 
 - Cloud sessions use the personal "ClaudeMisc" environment, which allows
-  www.pathofexile.com, poe.ninja and pobb.in. GitHub (incl. raw) is always reachable.
+  www.pathofexile.com, poe.ninja, pobb.in, poedb.tw and www.youtube.com. GitHub
+  (incl. raw) is always reachable. WebFetch obeys the same allowlist.
+- poe.ninja's PoB pastes (`/poe1/pob/raw/<id>`) sit behind a Cloudflare challenge
+  from cloud IPs: ask the owner to paste the code. For a YouTube video, curl the
+  watch page and read `ytInitialData` (title, description with build links).
 - pathofexile.com APIs (trade, character-window) return 403 from cloud IPs.
   Don't probe repeatedly: GGG restricts clients with many 4xx responses. Live
   trade has to run on the owner's machine.

@@ -3,6 +3,15 @@
 Newest first. One entry per session where something non-trivial happened:
 date, what was done, what's left.
 
+## 2026-11-30: Endurance/brine stacker research
+
+- Owner wants a new, tankier character. Looked at MAGEFIST's "Crab build" (Juggernaut,
+  15 endurance + 15 brine charges via King Crab's Claw viscera, Nameless bloodline 3rd ring).
+- PoB what-ifs: brine charges roughly double DPS; max hit scales steeply with max
+  endurance (each charge = 4% phys + 4% ele DR, +1% each from Unrelenting).
+- Added www.youtube.com to the environment allowlist.
+- Left: owner picks a main skill; then build a PoB starting point for it.
+
 ## 2026-11-25 (later): Ravenous Passion in
 
 - The owner bought Ravenous Passion with +1 PC (+47 Str, 10 Rage) and respecced Might to
