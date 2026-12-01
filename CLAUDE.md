@@ -73,3 +73,7 @@ quirks, gotchas, decisions and why). Keep each one to a line or two.
 - poe.ninja's Divine `chaosEquivalent` can lag the in-game Currency Exchange
   (148 vs 174 on 2026-11-24). Ask the owner for the current rate before converting
   their currency. For item prices, use poe.ninja's own `divineValue`.
+- PoB boss presets work headless: put `<Input name="enemyIsBoss" string="Pinnacle|Uber"/>` and
+  `<Input name="presetBossSkills" string="Sirus Meteor"/>` in the *active* ConfigSet (check
+  `activeConfigSet`), then read `TotalNumberOfHits` and `<Type>TakenHit`. PoB/poe.ninja EHP counts
+  block/evade as average reduction (block builds show huge or infinite EHP): judge one-shot safety by max hit.

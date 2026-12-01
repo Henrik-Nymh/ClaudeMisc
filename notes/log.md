@@ -3,6 +3,16 @@
 Newest first. One entry per session where something non-trivial happened:
 date, what was done, what's left.
 
+## 2026-12-01: New-character build comparison
+
+- Compared the owner's candidates in headless PoB (max hit, boss presets, DPS): crab Jugg,
+  3.28 Boneshatter Jugg planner, two block Gladiators (huge EHP but tiny max hit), six poe.ninja
+  top builds (Apostate life stackers, strength stackers, armour Champion).
+- Budget what-if on the Storm Call Assassin (Apostate + Dissolution + Rathpith, low life):
+  plain rares instead of Mageblood/mirrored gear still give ~16k life and ~148M DPS. Phys max hit
+  is the weak spot. Core costs ~13 div.
+- Left: owner picks next step (shopping list with trade searches, or tune phys max hit).
+
 ## 2026-11-30: Endurance/brine stacker research
 
 - Owner wants a new, tankier character. Looked at MAGEFIST's "Crab build" (Juggernaut,
