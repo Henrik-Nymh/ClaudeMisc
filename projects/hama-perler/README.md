@@ -1,6 +1,6 @@
 # hama-perler
 
-**Status:** done (first version) · **Started:** 2026-12-03
+**Status:** done (local-network version) · **Started:** 2026-12-03
 
 ## What
 
@@ -12,13 +12,43 @@ against the pattern to find beads in the wrong place.
 
 ## Run
 
-Open `index.html` in a browser (plain scripts, no build step, no dependencies), or serve
-the folder:
+On the local network (pictures saved on the PC, opened from phones and tablets):
 
 ```bash
-python3 -m http.server 8000   # then open http://localhost:8000
-node --test test/*.test.js    # logic tests (Node 18+)
+python3 server.py              # Windows: double-click start-windows.bat
+                               # macOS/Linux: start-mac-linux.command
 ```
+
+It prints the address for this PC and the one for phones/tablets on the same Wi-Fi, and opens
+the browser. Options: `--port 8080`, `--data DIR` (default `./data`, gitignored),
+`--host 127.0.0.1` (this PC only), `--no-browser`. Python 3.8+, standard library only.
+
+Without the server, `index.html` also works on its own (pictures are then only remembered in
+that browser).
+
+```bash
+node --test test/*.test.js                            # logic tests (Node 18+)
+python3 -m unittest discover -s test -p 'test_*.py'   # server API tests
+```
+
+## Local network mode
+
+When the page is served by `server.py` it finds `api/info` and switches on project storage:
+
+- Every uploaded picture becomes a project on the PC: `data/<id>/image.*`, `meta.json`
+  (name, settings incl. enabled colours, stats) and `thumb.png` (pattern preview).
+- "Bilder på PC-en" lists the projects with thumbnails; rename, open or delete them
+  (deleted projects are moved to `data/.trash/`). It also shows the LAN address as a QR
+  code (own encoder in `js/qr.js`, checked against OpenCV's decoder) that opens the
+  current pattern on a phone or tablet.
+- Settings changes are saved (debounced) and other devices poll every 4 s, so a tablet next
+  to the pegboard follows changes made on the PC. Last write wins.
+- No login: anyone on the same network can open and change the projects. Windows asks
+  once whether Python may accept connections; allow it on private networks.
+
+API: `GET /api/info`, `GET|POST /api/projects`, `GET|PUT|DELETE /api/projects/<id>`,
+`GET /api/projects/<id>/image`, `GET /api/projects/<id>/thumb`. Static serving is limited
+to the app's own `.html/.css/.js` files.
 
 ## Features
 

@@ -3,6 +3,15 @@
 Newest first. One entry per session where something non-trivial happened:
 date, what was done, what's left.
 
+## 2026-12-03 (later): Hama tool on the local network
+
+- `projects/hama-perler/server.py` (stdlib only) serves the app and stores uploaded pictures as
+  projects (image, settings, thumbnail) in `data/`. Phones/tablets open them over Wi-Fi; devices
+  poll every 4 s so a tablet follows edits made on the PC. Gallery with rename/delete, QR code
+  of the LAN address (own encoder, verified with OpenCV). Launchers for Windows and macOS/Linux.
+- Tested: server API unit tests; Playwright with PC + iPad + iPhone contexts against the server.
+- Left: the owner runs it on their PC (needs Python 3; allow it in the Windows firewall).
+
 ## 2026-12-03: Hama bead pattern tool
 
 - New project `projects/hama-perler/`: browser tool (plain JS, no build) that turns a picture

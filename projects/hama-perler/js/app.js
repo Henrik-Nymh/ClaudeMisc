@@ -21,6 +21,8 @@
   let enabled = new Set(S.enabled);
 
   const src = { el: null, name: 'Eksempelbilde', aspect: 1, sample: true, url: '' };
+  // local-network mode (page served by server.py): projects live on the PC
+  const lan = { on: false, info: null, proj: null, list: [], lastSaved: '', lastEdit: 0, saveTimer: 0, saving: 0, needThumb: false };
   let P = null, L = null, counts = new Map();
   let scope = 'all';
 
@@ -32,6 +34,7 @@
     try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {
       try { data.img = null; localStorage.setItem(KEY, JSON.stringify(data)); } catch (e2) { /* storage unavailable */ }
     }
+    lanQueueSave();
   }
 
   function toast(msg) {
@@ -100,7 +103,8 @@
     const url = URL.createObjectURL(file);
     const img = new Image();
     img.onload = () => {
-      setSource(img, file.name || 'Bilde', false);
+      setSource(img, (file.name || '').replace(/\.[a-z0-9]{2,5}$/i, '') || 'Bilde', false);
+      if (lan.on) { lanCreate(file, img); return; }
       regenerate(true);
       // keep a reduced copy so the page remembers the picture next time
       const max = 800, k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
@@ -690,21 +694,310 @@
   if (window.matchMedia) window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => view.theme());
 
   // handle for debugging in the browser console
-  H.debug = { get P() { return P; }, get L() { return L; }, view, chk };
+  H.debug = { get P() { return P; }, get L() { return L; }, view, chk, lan };
+
+  // =====================================================================
+  // Local network: projects stored on the PC by server.py
+  // =====================================================================
+  const PKEYS = ['type', 'w', 'h', 'lock', 'mode', 'dither', 'maxColors', 'removeBg', 'despeckle', 'bright', 'contrast',
+    'sat', 'boardN', 'custom', 'center'];
+
+  async function api(method, url, body) {
+    const opt = { method, cache: 'no-store', headers: {} };
+    if (body !== undefined) { opt.body = JSON.stringify(body); opt.headers['Content-Type'] = 'application/json'; }
+    const r = await fetch(url, opt);
+    const data = await r.json().catch(() => null);
+    if (!r.ok) { const e = new Error((data && data.error) || String(r.status)); e.status = r.status; throw e; }
+    return data;
+  }
+
+  async function lanProbe() {
+    if (!/^https?:$/.test(location.protocol)) return null;
+    const ac = new AbortController();
+    const t = setTimeout(() => ac.abort(), 2500);
+    try {
+      const r = await fetch('api/info', { cache: 'no-store', signal: ac.signal });
+      if (!r.ok || !(r.headers.get('content-type') || '').includes('json')) return null;
+      const d = await r.json();
+      return d && d.app === 'hama-perler' ? d : null;
+    } catch (e) { return null; } finally { clearTimeout(t); }
+  }
+
+  function snapshot() {
+    const o = {};
+    PKEYS.forEach((k) => { o[k] = S[k]; });
+    o.enabled = [...enabled].sort((a, b) => a - b);
+    return o;
+  }
+
+  // Settings from the server are checked before use: a project file may have been edited by hand.
+  function sanitize(st) {
+    if (!st || typeof st !== 'object') return null;
+    const num = (v, lo, hi, d) => (Number.isFinite(+v) && v !== null && v !== '' ? Math.max(lo, Math.min(hi, Math.round(+v))) : d);
+    const o = {
+      type: PAL.TYPES[st.type] ? st.type : S.type,
+      w: num(st.w, 4, 400, S.w), h: num(st.h, 4, 400, S.h), lock: st.lock !== false,
+      mode: st.mode === 'avg' ? 'avg' : 'dominant', dither: num(st.dither, 0, 100, 0), maxColors: num(st.maxColors, 0, 99, 0),
+      removeBg: !!st.removeBg, despeckle: !!st.despeckle,
+      bright: num(st.bright, -100, 100, 0), contrast: num(st.contrast, -100, 100, 0), sat: num(st.sat, -100, 100, 0),
+      boardN: { ...S.boardN }, custom: { ...S.custom }, center: st.center !== false,
+    };
+    for (const t of Object.keys(PAL.TYPES)) {
+      if (st.boardN && st.boardN[t] != null) o.boardN[t] = num(st.boardN[t], 4, 120, S.boardN[t]);
+      if (st.custom && t in st.custom) o.custom[t] = !!st.custom[t];
+    }
+    if (Array.isArray(st.enabled)) o.enabled = st.enabled.map(Number).filter((c) => PAL.byCode.has(c));
+    return o;
+  }
+  function applySettings(st) {
+    const o = sanitize(st);
+    if (!o) return;
+    const { enabled: en, ...rest } = o;
+    Object.assign(S, rest);
+    if (en) enabled = new Set(en);
+    syncInputs(); renderPalette();
+  }
+
+  function statsOf() {
+    return { w: P.w, h: P.h, boards: L.count, beads: P.codes.reduce((a, c) => a + (c ? 1 : 0), 0), colors: counts.size, type: S.type };
+  }
+  function thumbURL() {
+    if (!P) return null;
+    const k = Math.max(2, Math.min(8, Math.floor(240 / Math.max(P.w, P.h))));
+    const c = document.createElement('canvas');
+    c.width = P.w * k; c.height = P.h * k;
+    const g = c.getContext('2d');
+    for (let y = 0; y < P.h; y++) {
+      for (let x = 0; x < P.w; x++) {
+        const code = P.codes[y * P.w + x];
+        if (!code) continue;
+        g.fillStyle = PAL.byCode.get(code).hex;
+        if (k >= 4) { g.beginPath(); g.arc(x * k + k / 2, y * k + k / 2, k * 0.47, 0, Math.PI * 2); g.fill(); }
+        else g.fillRect(x * k, y * k, k, k);
+      }
+    }
+    return c.toDataURL('image/png');
+  }
+
+  function lanStatus(text) { $('lanState').textContent = text || ''; }
+  const hashId = () => { const m = location.hash.match(/^#p-([A-Za-z0-9_-]{6,32})$/); return m && m[1]; };
+  function setHash(id) {
+    const h = id ? '#p-' + id : ' ';
+    if (location.hash !== h.trim()) history.replaceState(null, '', id ? h : location.pathname + location.search);
+  }
+
+  function lanQueueSave() {
+    if (!lan.on || !lan.proj || !P) return;
+    const js = JSON.stringify(snapshot());
+    if (js === lan.lastSaved && !lan.needThumb) return;
+    lan.lastEdit = Date.now();
+    clearTimeout(lan.saveTimer);
+    lan.saveTimer = setTimeout(lanSave, 800);
+  }
+  async function lanSave() {
+    lan.saveTimer = 0;
+    if (!lan.proj || !P) return;
+    const settings = snapshot(), js = JSON.stringify(settings), id = lan.proj.id;
+    lan.saving++;
+    try {
+      const meta = await api('PUT', `api/projects/${id}`, { settings, stats: statsOf(), thumb: thumbURL() });
+      if (lan.proj && lan.proj.id === id) {
+        lan.lastSaved = js; lan.needThumb = false; lan.proj.updated = meta.updated;
+        lanStatus('Lagret på PC-en');
+      }
+    } catch (e) {
+      lanStatus(e.status === 404 ? 'Bildet finnes ikke lenger på PC-en' : 'Kunne ikke lagre på PC-en');
+    } finally { lan.saving--; }
+  }
+
+  function fileData(file) {
+    return new Promise((res, rej) => {
+      const fr = new FileReader();
+      fr.onload = () => res(String(fr.result).split(',')[1]);
+      fr.onerror = rej;
+      fr.readAsDataURL(file);
+    });
+  }
+  async function uploadData(file, img) {
+    if (['image/png', 'image/jpeg', 'image/gif', 'image/webp', 'image/bmp'].includes(file.type) && file.size <= 12e6) {
+      return { mime: file.type, image: await fileData(file) };
+    }
+    // large or unusual formats: store a JPEG at most 2400 px on the long side
+    const k = Math.min(1, 2400 / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement('canvas');
+    c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    return { mime: 'image/jpeg', image: c.toDataURL('image/jpeg', 0.9).split(',')[1] };
+  }
+  async function lanCreate(file, img) {
+    clearTimeout(regenTimer);
+    lan.proj = null;
+    run(true);
+    lanStatus('Lagrer på PC-en …');
+    try {
+      const up = await uploadData(file, img);
+      const meta = await api('POST', 'api/projects', { name: src.name, ...up, settings: snapshot(), stats: statsOf(), thumb: thumbURL() });
+      lan.proj = meta; lan.lastSaved = JSON.stringify(snapshot()); lan.needThumb = false;
+      setHash(meta.id);
+      lanStatus('Lagret på PC-en');
+      toast('Bildet er lagret på PC-en');
+    } catch (e) {
+      lanStatus('Kunne ikke lagre bildet på PC-en');
+      toast('Kunne ikke lagre bildet på PC-en');
+    }
+  }
+
+  async function openProject(id) {
+    let meta;
+    try { meta = await api('GET', `api/projects/${encodeURIComponent(id)}`); } catch (e) { toast('Fant ikke det bildet på PC-en'); return false; }
+    clearTimeout(lan.saveTimer); lan.saveTimer = 0;
+    lan.proj = meta;
+    applySettings(meta.settings);
+    lan.lastSaved = JSON.stringify(snapshot());
+    lan.needThumb = !meta.thumb;
+    setHash(meta.id);
+    lanStatus('Henter bildet …');
+    return new Promise((res) => {
+      const img = new Image();
+      img.onload = () => {
+        if (!lan.proj || lan.proj.id !== meta.id) { res(false); return; }
+        setSource(img, meta.name, false); run(true); lanStatus('Lagret på PC-en'); res(true);
+      };
+      img.onerror = () => { toast('Klarte ikke å hente bildet'); lanStatus(''); res(false); };
+      img.src = `api/projects/${encodeURIComponent(meta.id)}/image`;
+    });
+  }
+
+  // Pick up changes made on another device (PC, phone, tablet).
+  async function lanPoll() {
+    if (!lan.proj || document.hidden || lan.saving || lan.saveTimer) return;
+    const id = lan.proj.id;
+    try {
+      const meta = await api('GET', `api/projects/${id}`);
+      if (!lan.proj || lan.proj.id !== id || meta.updated === lan.proj.updated) return;
+      if (lan.saving || lan.saveTimer || Date.now() - lan.lastEdit < 2500) return;
+      lan.proj = { ...lan.proj, ...meta };
+      if (meta.name !== src.name) { src.name = meta.name; $('srcName').textContent = meta.name; }
+      const before = JSON.stringify(snapshot());
+      applySettings(meta.settings);
+      const after = JSON.stringify(snapshot());
+      lan.lastSaved = after;
+      if (after !== before) { run(false); toast('Oppdatert fra en annen enhet'); }
+    } catch (e) {
+      if (e.status === 404 && lan.proj && lan.proj.id === id) { lan.proj = null; lanStatus('Bildet er slettet fra PC-en'); }
+    }
+  }
+
+  // ---- gallery ----
+  function lanBase() {
+    if (!/^(localhost|127\.|\[::1\]$)/.test(location.hostname)) return location.origin + '/';
+    return (lan.info && lan.info.urls && lan.info.urls[0]) || null;
+  }
+  function renderLanBox() {
+    const base = lanBase();
+    const url = base ? base + (lan.proj ? '#p-' + lan.proj.id : '') : null;
+    $('lanText').textContent = lan.proj ? 'Skann koden for å åpne dette mønsteret på mobil eller nettbrett. De må være på samme wifi som PC-en.'
+      : 'Skann koden for å åpne verktøyet på mobil eller nettbrett. De må være på samme wifi som PC-en.';
+    if (!url) { $('lanUrl').textContent = 'Fant ingen nettverksadresse for PC-en.'; $('qr').hidden = true; return; }
+    $('lanUrl').textContent = url;
+    $('qr').hidden = false;
+    try { H.qr.draw($('qr'), url, 5); } catch (e) { $('qr').hidden = true; }
+    const others = ((lan.info && lan.info.urls) || []).filter((u) => u !== base);
+    $('lanMore').textContent = others.length ? 'Andre adresser til PC-en: ' + others.join('  ') : '';
+  }
+  function renderCards() {
+    const list = lan.list || [];
+    $('galCount').textContent = list.length ? `${list.length} ${list.length === 1 ? 'bilde' : 'bilder'} lagret` : '';
+    $('cards').innerHTML = list.length ? list.map((p) => {
+      const st = p.stats || {};
+      const info = st.w ? `${st.w} × ${st.h} perler · ${st.boards} brett · ${nf(st.beads || 0)} perler` : '';
+      const date = new Date(p.updated).toLocaleString('nb-NO', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+      const cur = lan.proj && lan.proj.id === p.id;
+      const id = esc(p.id);
+      return `<article class="card${cur ? ' cur' : ''}" data-id="${id}">
+        <button class="thumb" data-open aria-label="Åpne ${esc(p.name)}">${p.thumb ? `<img src="api/projects/${id}/thumb?v=${esc(p.updated)}" alt="" loading="lazy">` : ''}</button>
+        <input class="pname" value="${esc(p.name)}" maxlength="120" aria-label="Navn på bildet">
+        <p class="hint">${esc(info)}${info ? '<br>' : ''}Endret ${esc(date)}${cur ? ' · åpent nå' : ''}</p>
+        <div class="cact"><button class="btn small" data-open>Åpne</button><button class="btn small ghost" data-del>Slett</button></div>
+      </article>`;
+    }).join('') : '<p class="lead">Ingen bilder lagret ennå. Last opp et bilde, så lagres det her og kan åpnes fra alle enhetene.</p>';
+  }
+  async function openGallery() {
+    renderLanBox();
+    if (!$('gallery').open) $('gallery').showModal();
+    try { lan.list = await api('GET', 'api/projects'); renderCards(); } catch (e) {
+      $('cards').innerHTML = '<p class="lead">Fikk ikke kontakt med PC-en. Kjører server.py fortsatt?</p>';
+    }
+  }
+  $('projBtn').onclick = openGallery;
+  $('galClose').onclick = () => $('gallery').close();
+  $('galUpload').onclick = () => { $('gallery').close(); $('file').click(); };
+  $('gallery').addEventListener('click', (e) => { if (e.target === $('gallery')) $('gallery').close(); });
+  $('cards').addEventListener('click', async (e) => {
+    const card = e.target.closest('.card');
+    if (!card) return;
+    const id = card.dataset.id;
+    if (e.target.closest('[data-open]')) { $('gallery').close(); openProject(id); return; }
+    const del = e.target.closest('[data-del]');
+    if (del) {
+      if (!del.dataset.sure) {
+        del.dataset.sure = '1'; del.textContent = 'Bekreft sletting'; del.classList.add('danger');
+        setTimeout(() => { if (del.isConnected) { delete del.dataset.sure; del.textContent = 'Slett'; del.classList.remove('danger'); } }, 4000);
+        return;
+      }
+      try {
+        await api('DELETE', `api/projects/${encodeURIComponent(id)}`);
+        lan.list = lan.list.filter((p) => p.id !== id);
+        if (lan.proj && lan.proj.id === id) { lan.proj = null; setHash(null); lanStatus('Slettet fra PC-en'); }
+        renderCards(); renderLanBox();
+        toast('Slettet');
+      } catch (err) { toast('Kunne ikke slette'); }
+    }
+  });
+  $('cards').addEventListener('change', async (e) => {
+    if (!e.target.matches('.pname')) return;
+    const id = e.target.closest('.card').dataset.id;
+    try {
+      const meta = await api('PUT', `api/projects/${encodeURIComponent(id)}`, { name: e.target.value });
+      e.target.value = meta.name;
+      const p = lan.list.find((x) => x.id === id);
+      if (p) { p.name = meta.name; p.updated = meta.updated; }
+      if (lan.proj && lan.proj.id === id) { lan.proj.updated = meta.updated; src.name = meta.name; $('srcName').textContent = meta.name; }
+    } catch (err) { toast('Kunne ikke endre navnet'); }
+  });
 
   // ---------------- start ----------------
-  view.setOptions(S.view);
-  syncInputs();
-  renderPalette();
-  showTab(S.tab || 'img');
-  if (saved && saved.img) {
-    const img = new Image();
-    img.onload = () => { setSource(img, saved.name || 'Bilde', false); run(true); };
-    img.onerror = () => { setSource(H.sampleImage(), 'Eksempelbilde', true); run(true); };
-    img.src = saved.img;
-  } else {
-    setSource(H.sampleImage(), 'Eksempelbilde', true);
-    run(true);
+  async function start() {
+    view.setOptions(S.view);
+    syncInputs();
+    renderPalette();
+    showTab(S.tab || 'img');
+    const info = await lanProbe();
+    if (info) {
+      lan.on = true; lan.info = info;
+      document.body.classList.add('lan');
+      setInterval(lanPoll, 4000);
+      window.addEventListener('hashchange', () => { const id = hashId(); if (id && (!lan.proj || lan.proj.id !== id)) openProject(id); });
+      let list = [];
+      try { list = await api('GET', 'api/projects'); } catch (e) { list = []; }
+      const id = hashId();
+      if (id && await openProject(id)) return;
+      if (list.length && await openProject(list[0].id)) return;
+      setSource(H.sampleImage(), 'Eksempelbilde', true);
+      run(true);
+      lanStatus('Last opp et bilde, så lagres det på PC-en og kan åpnes på mobil og nettbrett.');
+      return;
+    }
+    if (saved && saved.img) {
+      const img = new Image();
+      img.onload = () => { setSource(img, saved.name || 'Bilde', false); run(true); };
+      img.onerror = () => { setSource(H.sampleImage(), 'Eksempelbilde', true); run(true); };
+      img.src = saved.img;
+    } else {
+      setSource(H.sampleImage(), 'Eksempelbilde', true);
+      run(true);
+    }
   }
+  start();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => view.render());
 })(globalThis.Hama = globalThis.Hama || {});

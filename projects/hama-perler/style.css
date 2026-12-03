@@ -273,6 +273,35 @@ legend { font-weight: 800; padding: 0; margin-bottom: 6px; }
   background: var(--label-bg); color: var(--label-ink); padding: 10px 16px; border-radius: 999px; font-weight: 700;
 }
 
+/* local network mode */
+body:not(.lan) .lan-only { display: none !important; }
+#projBtn svg { width: 20px; height: 20px; }
+.source .saved { color: var(--ok); font-weight: 700; }
+.gallery {
+  width: min(980px, calc(100vw - 24px)); max-height: calc(100svh - 24px); padding: 0;
+  border: 1px solid var(--line); border-radius: 16px; background: var(--bg); color: var(--ink);
+}
+.gallery::backdrop { background: rgba(10, 12, 20, .55); }
+.ghead { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--bg); z-index: 1; }
+.ghead > div { margin-right: auto; }
+.lanbox { display: flex; gap: 16px; align-items: center; padding: 14px 16px; background: var(--panel); flex-wrap: wrap; }
+.lanbox canvas { width: 150px; height: 150px; image-rendering: pixelated; border-radius: 8px; flex: none; }
+.lanbox > div { flex: 1 1 240px; }
+.lanbox p { margin: 0 0 6px; }
+.lanurl { font-weight: 800; font-size: 20px; overflow-wrap: anywhere; }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; padding: 16px; }
+.card { border: 1px solid var(--line); border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 6px; }
+.card.cur { border-color: var(--board-line); box-shadow: inset 0 0 0 1px var(--board-line); }
+.card .thumb {
+  aspect-ratio: 1; border: 0; border-radius: 8px; padding: 6px; cursor: pointer;
+  background: var(--board); display: grid; place-items: center; overflow: hidden;
+}
+.card .thumb img { max-width: 100%; max-height: 100%; image-rendering: pixelated; }
+.card .pname { font-weight: 800; border: 1px solid transparent; border-radius: 8px; padding: 4px 6px; background: transparent; min-height: 36px; font-size: 16px; width: 100%; }
+.card .pname:hover, .card .pname:focus { border-color: var(--line); background: var(--bg); }
+.cact { display: flex; gap: 6px; flex-wrap: wrap; }
+.btn.danger { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+
 /* medium: settings left, pattern right, list under the pattern */
 @media (max-width: 1199px) {
   .app { grid-template-columns: 330px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 34%); grid-template-areas: "side stage" "side counts"; }
@@ -293,7 +322,20 @@ legend { font-weight: 800; padding: 0; margin-bottom: 6px; }
   .stats { order: 3; flex-basis: 100%; gap: 4px 14px; }
   .stats dd { font-size: 15px; }
   .upload { margin-left: auto; }
+  #projBtn { order: 2; }
+  .gallery { width: 100vw; max-width: 100vw; max-height: 100svh; height: 100svh; border-radius: 0; margin: 0; }
+  .lanbox canvas { width: 120px; height: 120px; }
   #download { margin-left: 0; }
+}
+@media (max-width: 620px) {
+  .brand { flex-basis: 100%; }
+  .top .btn { flex: 1 1 0; min-height: 44px; padding: 0 10px; }
+  .upload { margin-left: 0; }
+  #projBtn { order: 0; }
+  .gallery[open] { display: flex; flex-direction: column; }
+  .gallery .lanbox { order: 2; }
+  .gallery .cards { order: 1; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 12px; }
+  .ghead { flex-wrap: wrap; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .chip, .tg, .btn { transition: background-color .15s, border-color .15s, opacity .15s; }
