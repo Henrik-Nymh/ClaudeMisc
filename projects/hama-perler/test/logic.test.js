@@ -1,0 +1,149 @@
+// Run: node --test test/
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+for (const f of ['palette', 'color', 'pattern', 'regions', 'check']) require(`../js/${f}.js`);
+const H = globalThis.Hama;
+
+function grid(rows) {
+  const h = rows.length, w = rows[0].length;
+  const codes = new Uint8Array(w * h);
+  rows.forEach((r, y) => [...r].forEach((ch, x) => { codes[y * w + x] = ch === '.' ? 0 : +ch; }));
+  return { w, h, codes };
+}
+
+test('outline of a staircase gives side lengths before each turn', () => {
+  // three beads, then one step down, then three more
+  const P = grid([
+    '111....',
+    '..11111',
+  ]);
+  const m = H.regions.regionMask(P, 0, 0);
+  assert.equal(H.regions.maskSize(m), 8);
+  const segs = H.regions.outline(m, P.w, P.h);
+  const top = segs.filter((s) => s.dir === 'h' && s.ny === -1).map((s) => s.len).sort();
+  const bottom = segs.filter((s) => s.dir === 'h' && s.ny === 1).map((s) => s.len).sort();
+  assert.deepEqual(top, [3, 4]);
+  assert.deepEqual(bottom, [2, 5]);
+  const vert = segs.filter((s) => s.dir === 'v').map((s) => s.len);
+  assert.deepEqual(vert.sort(), [1, 1, 1, 1]);
+  // total perimeter equals the sum of unit edges
+  assert.equal(segs.reduce((s, g) => s + g.len, 0), 3 + 4 + 2 + 5 + 4);
+});
+
+test('outline splits where two diagonal regions touch at a corner', () => {
+  const P = grid(['1.', '.1']);
+  const segs = H.regions.outline(H.regions.colorMask(P, 1), 2, 2);
+  assert.equal(segs.length, 8);
+  assert.ok(segs.every((s) => s.len === 1));
+  assert.equal(H.regions.regionCount(P, 1), 2);
+});
+
+test('row and column runs', () => {
+  const P = grid(['11.11', '11111']);
+  const m = H.regions.colorMask(P, 1);
+  assert.deepEqual(H.regions.runs(m, 5, 2, 'row').map((r) => r.len), [2, 2, 5]);
+  assert.deepEqual(H.regions.runs(m, 5, 2, 'col').map((r) => r.len), [2, 2, 1, 2, 2]);
+});
+
+test('board layout, names and centring', () => {
+  const L = H.pattern.boards(58, 30, 29, true);
+  assert.equal(L.bx, 2); assert.equal(L.by, 2); assert.equal(L.count, 4);
+  assert.equal(L.ox, 0); assert.equal(L.oy, 14);
+  assert.deepEqual(H.pattern.locate(L, 0, 0), { br: 0, bc: 0, name: 'A1', row: 15, col: 1 });
+  assert.equal(H.pattern.locate(L, 29, 20).name, 'B2');
+  assert.equal(H.pattern.boardName(26, 0), 'AA1');
+});
+
+test('quantize maps to the nearest enabled colour, removed colours are never used', () => {
+  const entries = H.palette.ALL.filter((c) => [1, 5, 18].includes(c.code));
+  const cells = new Float32Array([250, 250, 250, 1, 200, 10, 20, 1, 10, 10, 10, 1, 0, 0, 0, 0]);
+  const out = H.pattern.quantize(cells, 4, 1, entries, 0);
+  assert.deepEqual([...out], [1, 5, 18, 0]);
+});
+
+test('convert with a colour limit and background removal', () => {
+  const w = 20, h = 20;
+  const data = new Uint8ClampedArray(w * h * 4);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const i = (y * w + x) * 4;
+      const inner = x >= 4 && x < 16 && y >= 4 && y < 16;
+      const c = inner ? (x < 10 ? [220, 20, 30] : [240, 200, 0]) : [180, 220, 255];
+      data.set([...c, 255], i);
+    }
+  }
+  const src = { width: w, height: h, data };
+  const entries = H.palette.ALL.filter((c) => c.group === 'std');
+  const P = H.pattern.convert(src, { w: 10, h: 10, mode: 'avg', dither: 0, entries, maxColors: 0, removeBg: true });
+  const cnt = H.pattern.counts(P.codes);
+  assert.equal(cnt.size, 2, 'background removed, two colours left');
+  assert.equal([...cnt.values()].reduce((a, b) => a + b), 36);
+  const P2 = H.pattern.convert(src, { w: 10, h: 10, mode: 'avg', dither: 0.8, entries, maxColors: 2 });
+  assert.ok(H.pattern.counts(P2.codes).size <= 2);
+});
+
+test('homography maps the four corners exactly', () => {
+  const src = [[0, 0], [28, 0], [28, 28], [0, 28]];
+  const dst = [[100, 80], [900, 120], [860, 940], [70, 880]];
+  const M = H.check.homography(src, dst);
+  src.forEach((p, i) => {
+    const [x, y] = H.check.project(M, ...p);
+    assert.ok(Math.abs(x - dst[i][0]) < 1e-6 && Math.abs(y - dst[i][1]) < 1e-6);
+  });
+});
+
+// Synthetic photo: draw the pattern as beads under a perspective warp, tinted lighting and noise.
+function fakePhoto(P, dst, opts) {
+  const W = 700, Hh = 640;
+  const data = new Uint8ClampedArray(W * Hh * 4);
+  const Minv = H.check.homography(dst, H.check.gridCorners(P.w, P.h));
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  for (let y = 0; y < Hh; y++) {
+    for (let x = 0; x < W; x++) {
+      const [u, v] = H.check.project(Minv, x, y);
+      const cu = Math.round(u), cv = Math.round(v);
+      let rgb = [90, 80, 70]; // table
+      if (cu >= 0 && cv >= 0 && cu < P.w && cv < P.h) {
+        const d = Math.hypot(u - cu, v - cv);
+        const code = (opts.wrong && opts.wrong[cv * P.w + cu]) || P.codes[cv * P.w + cu];
+        if (code && d < 0.46 && d > 0.14) rgb = H.palette.byCode.get(code).rgb;
+        else rgb = [235, 235, 240]; // pegboard
+      }
+      const i = (y * W + x) * 4;
+      data[i] = rgb[0] * 0.8 + 20 + (rnd() - 0.5) * 16;
+      data[i + 1] = rgb[1] * 0.75 + 15 + (rnd() - 0.5) * 16;
+      data[i + 2] = rgb[2] * 0.6 + 10 + (rnd() - 0.5) * 16;
+      data[i + 3] = 255;
+    }
+  }
+  return { width: W, height: Hh, data };
+}
+
+test('photo check finds swapped beads despite tinted light and perspective', () => {
+  const n = 14;
+  const codes = new Uint8Array(n * n);
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    codes[y * n + x] = (x + y) % 5 === 0 ? 18 : y < 4 ? 9 : x < 7 ? 5 : x > 11 ? 0 : 3;
+  }
+  const P = { w: n, h: n, codes };
+  const dst = [[90, 70], [610, 100], [640, 600], [60, 570]];
+  const wrong = new Uint8Array(n * n);
+  wrong[5 * n + 3] = 17;   // grey instead of red
+  wrong[10 * n + 9] = 1;   // white instead of yellow
+  wrong[2 * n + 2] = 10;   // green instead of light blue
+  const img = fakePhoto(P, dst, { wrong });
+  const cand = H.palette.ALL.filter((c) => c.group === 'std' || c.group === 'pastel');
+  const res = H.check.run(img, dst, { x0: 0, y0: 0, cols: n, rows: n }, P, cand, H.palette.byCode);
+  const found = res.errors.filter((e) => e.sure).map((e) => `${e.u},${e.v}`).sort();
+  assert.deepEqual(found, ['2,2', '3,5', '9,10']);
+  assert.equal(res.orient.rot, 0);
+  assert.equal(res.orient.flip, false);
+
+  // same photo, corners marked starting from another corner: orientation search still lines it up
+  const rotated = [dst[1], dst[2], dst[3], dst[0]];
+  const res2 = H.check.run(img, rotated, { x0: 0, y0: 0, cols: n, rows: n }, P, cand, H.palette.byCode);
+  assert.deepEqual(res2.errors.filter((e) => e.sure).map((e) => `${e.u},${e.v}`).sort(), found);
+  assert.notEqual(res2.orient.rot, 0);
+});

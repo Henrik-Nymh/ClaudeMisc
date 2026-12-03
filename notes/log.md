@@ -3,6 +3,19 @@
 Newest first. One entry per session where something non-trivial happened:
 date, what was done, what's left.
 
+## 2026-12-03: Hama bead pattern tool
+
+- New project `projects/hama-perler/`: browser tool (plain JS, no build) that turns a picture
+  into a Hama bead pattern. Palette from maxcleme/beadcolors (MIT), colours can be switched off,
+  shopping list with bags, size in cm, split over 29 × 29 Midi boards (A1, A2, ...).
+- Viewer redraws vectors at every zoom; clicking a bead outlines the colour and labels each
+  straight side of the region with its length in beads (or runs per row/column).
+- Photo check: four corner markers -> homography -> ring sampling -> robust colour correction;
+  tries all 8 orientations. Unit tests plus a synthetic-photo test in Chromium find planted errors.
+- Published as a private artifact for the owner.
+- Left: try it on real photos of boards (lighting, transparent pegboards), maybe manual bead
+  editing and printable per-board sheets.
+
 ## 2026-12-01: New-character build comparison
 
 - Compared the owner's candidates in headless PoB (max hit, boss presets, DPS): crab Jugg,

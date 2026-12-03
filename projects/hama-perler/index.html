@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hama perlemønster</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <svg class="logo" viewBox="0 0 40 40" aria-hidden="true">
+      <circle cx="11" cy="11" r="8.5" fill="#e3262f"/><circle cx="11" cy="11" r="3" fill="#fff"/>
+      <circle cx="29" cy="11" r="8.5" fill="#ffc928"/><circle cx="29" cy="11" r="3" fill="#fff"/>
+      <circle cx="11" cy="29" r="8.5" fill="#0b5fd0"/><circle cx="11" cy="29" r="3" fill="#fff"/>
+      <circle cx="29" cy="29" r="8.5" fill="#0f9d58"/><circle cx="29" cy="29" r="3" fill="#fff"/>
+    </svg>
+    <h1>Perlemønster</h1>
+  </div>
+  <dl class="stats" id="stats" aria-live="polite"></dl>
+  <label class="btn primary upload" for="file">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0-5 5m5-5 5 5M4 17v3h16v-3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    Last opp bilde
+  </label>
+  <input type="file" id="file" accept="image/*" hidden>
+</header>
+
+<main class="app">
+  <section class="stage" aria-label="Mønster">
+    <div class="toolbar">
+      <div class="seg" role="group" aria-label="Zoom">
+        <button class="ib" id="zoomOut" title="Zoom ut (-)" aria-label="Zoom ut"><svg viewBox="0 0 24 24"><path d="M5 12h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+        <button class="ib" id="zoomIn" title="Zoom inn (+)" aria-label="Zoom inn"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+        <button class="ib" id="zoomFit" title="Vis hele (0)" aria-label="Vis hele"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      </div>
+      <div class="seg toggles" role="group" aria-label="Visning">
+        <button class="tg" id="tgGrid" aria-pressed="true">Rutenett</button>
+        <button class="tg" id="tgBoards" aria-pressed="true">Brett</button>
+        <button class="tg" id="tgCodes" aria-pressed="false">Fargenr.</button>
+        <button class="tg" id="tgSquare" aria-pressed="false">Firkant</button>
+      </div>
+      <label class="countsel">Tell
+        <select id="countMode">
+          <option value="edges">kantlengder</option>
+          <option value="rows">per rad</option>
+          <option value="cols">per kolonne</option>
+          <option value="none">ingenting</option>
+        </select>
+      </label>
+      <button class="btn small" id="download">Last ned PNG</button>
+    </div>
+    <div class="view" id="view">
+      <canvas id="cv" tabindex="0" aria-label="Perlemønster. Klikk en perle for å markere fargen. Dra for å flytte, rull eller knip for å zoome."></canvas>
+      <div class="hover" id="hover" hidden></div>
+      <div class="selinfo" id="selinfo" hidden></div>
+      <div class="drop" id="drop" hidden>Slipp bildet her</div>
+    </div>
+  </section>
+
+  <aside class="side">
+    <nav class="tabs" role="tablist">
+      <button role="tab" id="t-img" aria-controls="p-img" aria-selected="true">Bilde</button>
+      <button role="tab" id="t-col" aria-controls="p-col" aria-selected="false">Farger</button>
+      <button role="tab" id="t-brd" aria-controls="p-brd" aria-selected="false">Brett</button>
+      <button role="tab" id="t-chk" aria-controls="p-chk" aria-selected="false">Sjekk bilde</button>
+    </nav>
+
+    <section class="panel" id="p-img" role="tabpanel" aria-labelledby="t-img">
+      <div class="source">
+        <img id="srcImg" alt="Originalbildet">
+        <div>
+          <p class="srcname" id="srcName">Eksempelbilde</p>
+          <p class="hint" id="srcHint">Last opp ditt eget, slipp et bilde på mønsteret eller lim inn (Ctrl+V).</p>
+        </div>
+      </div>
+
+      <fieldset>
+        <legend>Perletype</legend>
+        <div class="radios" id="beadType"></div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Størrelse i perler</legend>
+        <div class="dims">
+          <label>Bredde <input type="number" id="wIn" min="4" max="400" inputmode="numeric"></label>
+          <button class="ib lock" id="lock" aria-pressed="true" title="Lås forholdet mellom bredde og høyde" aria-label="Lås forhold">
+            <svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+          </button>
+          <label>Høyde <input type="number" id="hIn" min="4" max="400" inputmode="numeric"></label>
+        </div>
+        <input type="range" id="wRange" min="8" max="200" aria-label="Bredde i perler">
+        <div class="quick" id="quick"></div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Bildetype</legend>
+        <div class="radios">
+          <label><input type="radio" name="mode" value="dominant" checked> Tegning / pikselkunst</label>
+          <label><input type="radio" name="mode" value="avg"> Foto</label>
+        </div>
+        <p class="hint">Tegning gir skarpe kanter (vanligste farge i hver rute). Foto gir myke overganger (snittfargen).</p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Farger</legend>
+        <label class="row">Maks antall farger <span><input type="number" id="maxColors" min="0" max="99" value="0" inputmode="numeric"> <small>0 = alle</small></span></label>
+        <label class="slider">Fargespredning (dithering) <output id="ditherOut">0 %</output>
+          <input type="range" id="dither" min="0" max="100" value="0"></label>
+        <label class="check"><input type="checkbox" id="removeBg"> Fjern ensfarget bakgrunn</label>
+        <label class="check"><input type="checkbox" id="despeckle"> Rydd bort enkeltperler</label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Justering</legend>
+        <label class="slider">Lysstyrke <output id="brightOut">0</output><input type="range" id="bright" min="-60" max="60" value="0"></label>
+        <label class="slider">Kontrast <output id="contrastOut">0</output><input type="range" id="contrast" min="-60" max="60" value="0"></label>
+        <label class="slider">Metning <output id="satOut">0</output><input type="range" id="sat" min="-100" max="100" value="0"></label>
+        <button class="btn small ghost" id="resetAdj">Nullstill justering</button>
+      </fieldset>
+    </section>
+
+    <section class="panel" id="p-col" role="tabpanel" aria-labelledby="t-col" hidden>
+      <p class="lead"><strong id="colCount"></strong> Klikk en farge for å slå den av eller på. Mønsteret bruker bare fargene som er på.</p>
+      <div class="colbar">
+        <button class="btn small" id="colAll">Alle</button>
+        <button class="btn small" id="colNone">Ingen</button>
+        <button class="btn small" id="colDefault">Standard</button>
+        <button class="btn small" id="colUsed">Bare brukte</button>
+        <input type="search" id="colSearch" placeholder="Søk nr. eller navn" aria-label="Søk etter farge">
+      </div>
+      <div id="colGroups"></div>
+      <p class="hint">Fargeverdier fra <a href="https://github.com/maxcleme/beadcolors">beadcolors</a> (MIT). Skjermfarger er omtrentlige.</p>
+    </section>
+
+    <section class="panel" id="p-brd" role="tabpanel" aria-labelledby="t-brd" hidden>
+      <fieldset>
+        <legend>Brettstørrelse</legend>
+        <select id="boardSel" aria-label="Brettstørrelse"></select>
+        <label class="row" id="customRow" hidden>Pigger per side <input type="number" id="boardN" min="4" max="120" inputmode="numeric"></label>
+        <label class="check"><input type="checkbox" id="center" checked> Sentrer mønsteret på brettene</label>
+      </fieldset>
+      <p class="lead" id="boardInfo"></p>
+      <div class="boardmap" id="boardMap"></div>
+      <p class="hint">Trykk et brett for å zoome dit og se hvilke perler akkurat det brettet trenger. Tallene langs kanten av mønsteret er rad og kolonne på hvert brett.</p>
+    </section>
+
+    <section class="panel" id="p-chk" role="tabpanel" aria-labelledby="t-chk" hidden>
+      <ol class="steps">
+        <li><label>Hvilket brett har du tatt bilde av?
+          <select id="chkArea"></select></label></li>
+        <li><label class="btn" for="chkFile">Ta bilde / velg bilde</label>
+          <input type="file" id="chkFile" accept="image/*" capture="environment" hidden>
+          <span class="hint">Ta bildet rett ovenfra, med jevnt lys.</span></li>
+        <li>Dra de fire merkene til midten av hjørneperlene (eller hjørnepiggene): 1 øverst til venstre, så med klokka.</li>
+      </ol>
+      <div class="photo" id="photo" hidden>
+        <div class="bigbar"><span>Dra merkene til midten av hjørneperlene: 1 øverst til venstre, så med klokka.</span>
+          <button class="btn small primary" id="bigRun">Finn feil</button>
+          <button class="btn small" id="bigClose">Lukk</button></div>
+        <canvas id="photoCv"></canvas>
+        <canvas id="loupe" width="120" height="120" hidden></canvas>
+      </div>
+      <div class="chkbar" id="chkBar" hidden>
+        <button class="btn primary" id="chkRun">Finn feil</button>
+        <button class="btn small" id="chkBig">Stor visning</button>
+        <button class="btn small ghost" id="chkClear">Fjern markeringer</button>
+      </div>
+      <div id="chkResult" aria-live="polite"></div>
+    </section>
+  </aside>
+
+  <aside class="counts" aria-label="Perler du trenger">
+    <div class="counthead">
+      <h2>Perler du trenger</h2>
+      <select id="scope" aria-label="Vis antall for"></select>
+    </div>
+    <div class="scroll"><table class="ctable" id="ctable">
+      <thead><tr><th>Farge</th><th class="num">Antall</th><th class="num" title="Poser à 1000 perler">Poser</th></tr></thead>
+      <tbody></tbody>
+      <tfoot></tfoot>
+    </table></div>
+    <button class="btn small ghost" id="copyList">Kopier handleliste</button>
+    <p class="hint">Poser regnet med 1000 perler i hver. Klikk en rad for å markere fargen.</p>
+  </aside>
+</main>
+
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script src="js/palette.js"></script>
+<script src="js/color.js"></script>
+<script src="js/pattern.js"></script>
+<script src="js/regions.js"></script>
+<script src="js/check.js"></script>
+<script src="js/viewer.js"></script>
+<script src="js/sample.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
