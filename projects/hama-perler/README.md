@@ -56,6 +56,12 @@ to the app's own `.html/.css/.js` files.
   edges), "Foto" the average in linear light. Matching uses CIEDE2000. Optional
   Floyd–Steinberg dithering, a colour limit, brightness/contrast/saturation, background
   removal (flood fill of the main border colour) and cleanup of lone beads.
+- **Beskjær / klipp ut:** crop the picture, draw around a figure to keep only it, and remove
+  the background (the edge colour) or any area with a tap, with a colour tolerance. The
+  pattern then covers just the figure; pixel art keeps one bead per pixel. Stored as
+  fractions of the picture, so it follows the project to other devices.
+- **Omriss:** a ring of 1 or 2 beads in a chosen colour around the figure (diagonals
+  included so it holds together when ironed).
 - **Palette:** Hama Midi (92 colours), Mini and Maxi. Colours can be switched off one by one
   or by group; the choice is remembered in `localStorage`.
 - **Boards:** Midi large square board 29 × 29 (default) or small 14 × 14, custom sizes,

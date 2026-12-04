@@ -83,6 +83,13 @@
           <p class="hint lan-only saved" id="lanState"></p>
         </div>
       </div>
+      <div class="cutbar">
+        <button class="btn small" id="cutBtn">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="6" cy="18" r="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8.6 7.6 20 17M8.6 16.4 20 7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          Beskjær / klipp ut</button>
+        <button class="btn small ghost" id="cutClear" hidden>Bruk hele bildet</button>
+      </div>
+      <p class="hint cutinfo" id="cutInfo" hidden></p>
 
       <fieldset>
         <legend>Perletype</legend>
@@ -126,6 +133,17 @@
         <label class="slider">Kontrast <output id="contrastOut">0</output><input type="range" id="contrast" min="-60" max="60" value="0"></label>
         <label class="slider">Metning <output id="satOut">0</output><input type="range" id="sat" min="-100" max="100" value="0"></label>
         <button class="btn small ghost" id="resetAdj">Nullstill justering</button>
+      </fieldset>
+
+      <fieldset>
+        <legend>Omriss</legend>
+        <div class="radios" id="outlineSize">
+          <label><input type="radio" name="outline" value="0" checked> Ingen</label>
+          <label><input type="radio" name="outline" value="1"> 1 perle</label>
+          <label><input type="radio" name="outline" value="2"> 2 perler</label>
+        </div>
+        <label class="row olrow" id="outlineRow">Farge <span><i class="sw" id="outlineSw"></i><select id="outlineCode" aria-label="Farge på omrisset"></select></span></label>
+        <p class="hint">En ring av perler rundt figuren, eller en ramme rundt bildet hvis det ikke har tom bakgrunn. Gjør mønsteret bredere og høyere.</p>
       </fieldset>
     </section>
 
@@ -211,16 +229,42 @@
   <div class="cards" id="cards"></div>
 </dialog>
 
+<dialog class="editor" id="editor" aria-labelledby="edTitle">
+  <div class="ghead">
+    <div><h2 id="edTitle">Beskjær og klipp ut</h2><p class="hint" id="edHint"></p></div>
+    <button class="ib" id="edClose" aria-label="Lukk"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+  </div>
+  <div class="edbar">
+    <div class="seg toggles" role="group" aria-label="Verktøy">
+      <button class="tg" data-tool="crop" aria-pressed="false">Beskjær</button>
+      <button class="tg" data-tool="lasso" aria-pressed="true">Tegn rundt</button>
+      <button class="tg" data-tool="wand" aria-pressed="false">Fjern område</button>
+    </div>
+    <button class="btn small" id="edAuto">Fjern bakgrunn</button>
+    <label class="tol">Toleranse <input type="range" id="edTol" min="4" max="90"></label>
+  </div>
+  <div class="edstage" id="edStage"><canvas id="edCv" aria-label="Bildet. Tegn rundt figuren, dra i rammen eller trykk på områder for å fjerne dem."></canvas></div>
+  <div class="edfoot">
+    <p class="hint" id="edInfo" aria-live="polite"></p>
+    <button class="btn small ghost" id="edUndo">Angre</button>
+    <button class="btn small ghost" id="edReset">Start på nytt</button>
+    <button class="btn small" id="edCancel">Avbryt</button>
+    <button class="btn small primary" id="edApply">Bruk</button>
+  </div>
+</dialog>
+
 <div class="toast" id="toast" role="status" hidden></div>
 
 <script src="js/palette.js"></script>
 <script src="js/color.js"></script>
 <script src="js/pattern.js"></script>
+<script src="js/cut.js"></script>
 <script src="js/regions.js"></script>
 <script src="js/check.js"></script>
 <script src="js/viewer.js"></script>
 <script src="js/sample.js"></script>
 <script src="js/qr.js"></script>
+<script src="js/editor.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

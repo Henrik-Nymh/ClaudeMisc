@@ -184,6 +184,42 @@
     return { w, h, codes };
   }
 
+  // A ring of `size` beads in colour `code` around everything that has beads (diagonals count, so
+  // the ring holds together when ironed; rounded corners from size 2). The pattern grows on every
+  // side where the ring needs the room.
+  function addOutline(P, code, size) {
+    const s = Math.max(0, Math.min(4, size | 0));
+    if (!s || !code) return P;
+    const w = P.w + 2 * s, h = P.h + 2 * s;
+    const codes = new Uint8Array(w * h);
+    for (let y = 0; y < P.h; y++) for (let x = 0; x < P.w; x++) codes[(y + s) * w + x + s] = P.codes[y * P.w + x];
+    const ker = [];
+    for (let dy = -s; dy <= s; dy++) for (let dx = -s; dx <= s; dx++) if ((dx || dy) && dx * dx + dy * dy <= s * s + s) ker.push(dx, dy);
+    const out = new Uint8Array(codes);
+    // drop the added rows and columns the ring did not reach
+    let x0 = s, y0 = s, x1 = s + P.w, y1 = s + P.h;
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        if (codes[y * w + x]) continue;
+        for (let k = 0; k < ker.length; k += 2) {
+          const xx = x + ker[k], yy = y + ker[k + 1];
+          if (xx >= 0 && yy >= 0 && xx < w && yy < h && codes[yy * w + xx]) {
+            out[y * w + x] = code;
+            if (x < x0) x0 = x;
+            if (x >= x1) x1 = x + 1;
+            if (y < y0) y0 = y;
+            if (y >= y1) y1 = y + 1;
+            break;
+          }
+        }
+      }
+    }
+    const ow = x1 - x0, oh = y1 - y0;
+    const res = new Uint8Array(ow * oh);
+    for (let y = 0; y < oh; y++) res.set(out.subarray((y + y0) * w + x0, (y + y0) * w + x0 + ow), y * ow);
+    return { ...P, w: ow, h: oh, codes: res };
+  }
+
   // Is this pixel art, and if so how many "art pixels" across and down? Pixel art has few exact
   // colours and every colour change sits on a regular grid (the image may be scaled up, also by a
   // non-integer factor with nearest-neighbour). Returns {w, h, scale, colors} or null.
@@ -276,6 +312,6 @@
     return m;
   }
 
-  H.pattern = { sampleCells, adjust, quantize, counts, removeBackground, despeckle, convert, detectPixelGrid, boards,
+  H.pattern = { sampleCells, adjust, quantize, counts, removeBackground, despeckle, convert, addOutline, detectPixelGrid, boards,
     boardName, locate, boardRect, countsInRect };
 })(globalThis.Hama = globalThis.Hama || {});

@@ -12,12 +12,14 @@
     type: 'midi', w: 58, h: 58, lock: true, mode: 'dominant', dither: 0, maxColors: 0, removeBg: false, despeckle: false,
     bright: 0, contrast: 0, sat: 0, boardN: { midi: 29, mini: 57, maxi: 8 }, custom: { midi: false, mini: false, maxi: false },
     center: true, view: { grid: true, boards: true, codes: false, square: false, count: 'edges' }, tab: 'img',
+    cut: null, outline: 0, outlineCode: 18,
     enabled: PAL.ALL.filter((c) => PAL.GROUPS.find((g) => g.id === c.group).on).map((c) => c.code),
   };
   let S = structuredClone(defaults);
   let saved = null;
   try { saved = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { saved = null; }
   if (saved && saved.s) S = { ...S, ...saved.s, view: { ...S.view, ...(saved.s.view || {}) } };
+  S.cut = H.cut.sanitize(S.cut);
   let enabled = new Set(S.enabled);
 
   const src = { el: null, name: 'Eksempelbilde', aspect: 1, sample: true, url: '' };
@@ -87,14 +89,13 @@
   // ---------------- source image ----------------
   function setSource(el, name, sample) {
     src.el = el; src.name = name; src.sample = sample;
-    src.aspect = (el.naturalHeight || el.height) / (el.naturalWidth || el.width);
-    src.cache = null;
-    src.grid = sample ? null : pixelGrid(el);
+    src.grid0 = sample ? null : pixelGrid(el);
+    src.base = null;
     $('srcName').textContent = name;
     $('srcHint').textContent = sample
       ? 'Last opp ditt eget, slipp et bilde på mønsteret eller lim inn (Ctrl+V).'
       : `${el.naturalWidth || el.width} × ${el.naturalHeight || el.height} piksler`;
-    $('srcImg').src = el.src || el.toDataURL();
+    applyCut();
     if (S.lock) S.h = Math.max(4, Math.round(S.w * src.aspect));
     syncInputs();
   }
@@ -103,28 +104,95 @@
   function pixelGrid(el) {
     const iw = el.naturalWidth || el.width, ih = el.naturalHeight || el.height;
     if (!iw || !ih || iw * ih > 4096 * 4096) return null;
-    try {
-      const c = document.createElement('canvas');
-      c.width = iw; c.height = ih;
-      const g = c.getContext('2d', { willReadFrequently: true });
-      g.drawImage(el, 0, 0);
-      return H.pattern.detectPixelGrid(g.getImageData(0, 0, iw, ih));
-    } catch (e) { return null; }
+    try { return H.pattern.detectPixelGrid(readPixels(el, iw, ih, false)); } catch (e) { return null; }
   }
   // pixelFrom remembers the width chosen before a sprite took over, so the next photo gets it back
   let pixelFrom = null;
   function usePixelGrid() {
     const g = src.grid;
     if (!pixelFrom) pixelFrom = { w: S.w };
-    S.w = g.w; S.h = g.h; S.mode = 'dominant'; S.dither = 0;
+    S.w = Math.max(4, g.w); S.h = Math.max(4, g.h); S.mode = 'dominant'; S.dither = 0;
     syncInputs();
   }
+
+  // Pixels of a picture at the given size.
+  function readPixels(el, w, h, smooth) {
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    const g = c.getContext('2d', { willReadFrequently: true });
+    g.imageSmoothingEnabled = smooth; g.imageSmoothingQuality = 'high';
+    g.drawImage(el, 0, 0, w, h);
+    return g.getImageData(0, 0, w, h);
+  }
+
+  // ---------------- crop and cut out ----------------
+  // The picture the cut works on: pixel art at one pixel per art pixel, other pictures at most 1200 px.
+  function cutBase() {
+    if (src.base) return src.base;
+    const el = src.el, iw = el.naturalWidth || el.width, ih = el.naturalHeight || el.height, g0 = src.grid0;
+    if (g0) {
+      const full = readPixels(el, iw, ih, false).data;
+      src.base = new ImageData(g0.w, g0.h);
+      for (let y = 0; y < g0.h; y++) {
+        const sy = Math.min(ih - 1, Math.floor(((y + 0.5) * ih) / g0.h));
+        for (let x = 0; x < g0.w; x++) {
+          const i = (sy * iw + Math.min(iw - 1, Math.floor(((x + 0.5) * iw) / g0.w))) * 4;
+          src.base.data.set(full.subarray(i, i + 4), (y * g0.w + x) * 4);
+        }
+      }
+    } else {
+      const k = Math.min(1, 1200 / Math.max(iw, ih));
+      src.base = readPixels(el, Math.max(1, Math.round(iw * k)), Math.max(1, Math.round(ih * k)), true);
+    }
+    return src.base;
+  }
+  // Apply S.cut: src.cut is the cropped / cut-out picture (a canvas), or null for the whole picture.
+  function applyCut() {
+    const el = src.el;
+    src.cutKey = JSON.stringify(S.cut || null);
+    src.cache = null;
+    let out = null;
+    if (H.cut.active(S.cut)) {
+      const r = H.cut.build(cutBase(), S.cut);
+      if (r) {
+        out = document.createElement('canvas');
+        out.width = r.width; out.height = r.height;
+        out.getContext('2d').putImageData(new ImageData(r.data, r.width, r.height), 0, 0);
+      }
+    }
+    src.cut = out;
+    const v = out || el;
+    src.aspect = (v.naturalHeight || v.height) / (v.naturalWidth || v.width);
+    src.grid = src.grid0 && (out ? { ...src.grid0, w: out.width, h: out.height } : src.grid0);
+    const img = $('srcImg');
+    img.src = out ? out.toDataURL() : el.src || el.toDataURL();
+    img.classList.toggle('pix', !!src.grid);
+    const on = H.cut.active(S.cut), info = $('cutInfo');
+    $('cutClear').hidden = !on; info.hidden = !on;
+    if (on) {
+      info.textContent = !out ? 'Ingenting ble igjen etter utklippingen, så hele bildet brukes'
+        : (S.cut.lasso || S.cut.ops.length ? 'Klippet ut: mønsteret har bare delen du beholdt' : 'Beskåret: mønsteret har bare delen innenfor rammen') + (src.grid ? ` (${src.cut.width} × ${src.cut.height} piksler)` : '');
+    }
+  }
+  function setCut(cut) {
+    const was1to1 = !!src.grid && S.w === src.grid.w && S.h === src.grid.h;
+    S.cut = cut;
+    applyCut();
+    if (src.grid && was1to1) usePixelGrid(); // pixel art stays one bead per pixel
+    else if (S.lock) S.h = Math.max(4, Math.min(400, Math.round(S.w * src.aspect)));
+    syncInputs(); regenerate(true);
+  }
+  function openEditor() {
+    if (src.el) H.editor.open({ base: cutBase(), pixel: !!src.grid0, cut: S.cut, onApply: setCut });
+  }
+  const outlineCode = () => (typeCodes().has(S.outlineCode) ? S.outlineCode : 18);
 
   function loadFile(file) {
     if (!file || !/^image\//.test(file.type)) { toast('Det ser ikke ut som et bilde'); return; }
     const url = URL.createObjectURL(file);
     const img = new Image();
     img.onload = () => {
+      S.cut = null;
       setSource(img, (file.name || '').replace(/\.[a-z0-9]{2,5}$/i, '') || 'Bilde', false);
       if (src.grid) {
         usePixelGrid();
@@ -151,7 +219,7 @@
 
   // Pixels of the source at a resolution suited to the bead grid.
   function sourcePixels() {
-    const el = src.el;
+    const el = src.cut || src.el;
     const iw = el.naturalWidth || el.width, ih = el.naturalHeight || el.height;
     const k = S.mode === 'dominant' ? 8 : 6;
     const tw = Math.min(iw, S.w * k), th = Math.min(ih, S.h * k);
@@ -176,12 +244,14 @@
   }
   function run(refit) {
     if (!src.el) return;
+    if (JSON.stringify(S.cut || null) !== src.cutKey) applyCut(); // changed on another device
     const entries = activeEntries();
     const prev = P;
     P = H.pattern.convert(sourcePixels(), {
       w: S.w, h: S.h, mode: S.mode, dither: S.dither / 100, entries, maxColors: S.maxColors,
       removeBg: S.removeBg, despeckle: S.despeckle, brightness: S.bright, contrast: S.contrast, saturation: S.sat,
     });
+    if (S.outline) P = H.pattern.addOutline(P, outlineCode(), S.outline);
     counts = H.pattern.counts(P.codes);
     const newL = H.pattern.boards(P.w, P.h, boardN(), S.center);
     const sameShape = prev && L && prev.w === P.w && prev.h === P.h && L.n === newL.n && L.ox === newL.ox && L.oy === newL.oy;
@@ -332,9 +402,13 @@
     $('bright').value = S.bright; $('brightOut').textContent = S.bright;
     $('contrast').value = S.contrast; $('contrastOut').textContent = S.contrast;
     $('sat').value = S.sat; $('satOut').textContent = S.sat;
+    document.querySelectorAll('input[name=outline]').forEach((r) => { r.checked = +r.value === S.outline; });
+    $('outlineCode').innerHTML = PAL.ALL.filter((c) => typeCodes().has(c.code)).map((c) => `<option value="${c.code}">${c.label} ${esc(c.name)}</option>`).join('');
+    $('outlineCode').value = String(outlineCode());
+    $('outlineSw').style.background = PAL.byCode.get(outlineCode()).hex;
     $('center').checked = S.center;
     const n = boardN();
-    $('quick').innerHTML = [1, 2, 3, 4].map((k) => `<button class="btn small" data-w="${k * n}" title="${k * n} perler bredt">${k} brett bredt</button>`).join('') +
+    $('quick').innerHTML = [1, 2, 3, 4].map((k) => `<button class="btn small" data-w="${Math.max(4, k * n - 2 * S.outline)}" title="${k * n} perler bredt">${k} brett bredt</button>`).join('') +
       (src.grid ? `<button class="btn small" data-pixel aria-pressed="${S.w === src.grid.w && S.h === src.grid.h}">Én perle per piksel (${src.grid.w} × ${src.grid.h})</button>` : '');
     $('beadType').innerHTML = Object.entries(PAL.TYPES).map(([id, t]) =>
       `<label><input type="radio" name="btype" value="${id}" ${id === S.type ? 'checked' : ''}> ${t.name}</label>`).join('');
@@ -383,6 +457,13 @@
   $('removeBg').addEventListener('change', (e) => { S.removeBg = e.target.checked; regenerate(false); });
   $('despeckle').addEventListener('change', (e) => { S.despeckle = e.target.checked; regenerate(false); });
   $('resetAdj').onclick = () => { S.bright = S.contrast = S.sat = 0; syncInputs(); regenerate(false); };
+  document.querySelectorAll('input[name=outline]').forEach((r) => r.addEventListener('change', () => { S.outline = +r.value; syncInputs(); regenerate(true); }));
+  $('outlineCode').addEventListener('change', (e) => {
+    S.outlineCode = +e.target.value; $('outlineSw').style.background = PAL.byCode.get(S.outlineCode).hex; regenerate(false);
+  });
+  $('cutBtn').onclick = openEditor;
+  $('srcImg').onclick = openEditor;
+  $('cutClear').onclick = () => setCut(null);
 
   // ---------------- boards panel ----------------
   $('boardSel').addEventListener('change', (e) => {
@@ -758,7 +839,7 @@
   // Local network: projects stored on the PC by server.py
   // =====================================================================
   const PKEYS = ['type', 'w', 'h', 'lock', 'mode', 'dither', 'maxColors', 'removeBg', 'despeckle', 'bright', 'contrast',
-    'sat', 'boardN', 'custom', 'center'];
+    'sat', 'boardN', 'custom', 'center', 'cut', 'outline', 'outlineCode'];
 
   async function api(method, url, body) {
     const opt = { method, cache: 'no-store', headers: {} };
@@ -799,6 +880,7 @@
       removeBg: !!st.removeBg, despeckle: !!st.despeckle,
       bright: num(st.bright, -100, 100, 0), contrast: num(st.contrast, -100, 100, 0), sat: num(st.sat, -100, 100, 0),
       boardN: { ...S.boardN }, custom: { ...S.custom }, center: st.center !== false,
+      cut: H.cut.sanitize(st.cut), outline: num(st.outline, 0, 2, 0), outlineCode: PAL.byCode.has(+st.outlineCode) ? +st.outlineCode : 18,
     };
     for (const t of Object.keys(PAL.TYPES)) {
       if (st.boardN && st.boardN[t] != null) o.boardN[t] = num(st.boardN[t], 4, 120, S.boardN[t]);
@@ -1041,7 +1123,7 @@
       const id = hashId();
       if (id && await openProject(id)) return;
       if (list.length && await openProject(list[0].id)) return;
-      setSource(H.sampleImage(), 'Eksempelbilde', true);
+      S.cut = null; setSource(H.sampleImage(), 'Eksempelbilde', true);
       run(true);
       lanStatus('Last opp et bilde, så lagres det på PC-en og kan åpnes på mobil og nettbrett.');
       return;
@@ -1049,7 +1131,7 @@
     if (saved && saved.img) {
       const img = new Image();
       img.onload = () => { setSource(img, saved.name || 'Bilde', false); run(true); };
-      img.onerror = () => { setSource(H.sampleImage(), 'Eksempelbilde', true); run(true); };
+      img.onerror = () => { S.cut = null; setSource(H.sampleImage(), 'Eksempelbilde', true); run(true); };
       img.src = saved.img;
     } else {
       setSource(H.sampleImage(), 'Eksempelbilde', true);

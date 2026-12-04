@@ -2,7 +2,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-for (const f of ['palette', 'color', 'pattern', 'regions', 'check']) require(`../js/${f}.js`);
+for (const f of ['palette', 'color', 'pattern', 'regions', 'check', 'cut']) require(`../js/${f}.js`);
 const H = globalThis.Hama;
 
 function grid(rows) {
@@ -190,4 +190,88 @@ test('photos and big flat graphics are not taken for pixel art', () => {
   assert.equal(D(sprite(300, 300, 300, 300)), null);
   // pixel-art sprite bigger than the 400-bead limit
   assert.equal(D(sprite(500, 20, 1000, 40)), null);
+});
+
+// Picture with a light blue background (with a little noise, like a JPEG), a red figure with a
+// dark border, and a separate yellow sun in the top right corner.
+function scene() {
+  const W = 60, Hh = 40, data = new Uint8ClampedArray(W * Hh * 4);
+  let seed = 7;
+  const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return (seed % 13) - 6; };
+  for (let y = 0; y < Hh; y++) {
+    for (let x = 0; x < W; x++) {
+      let c = [140 + rnd(), 200 + rnd(), 240 + rnd()];
+      const d = Math.hypot(x - 22, y - 22);
+      if (d < 12) c = d < 10 ? [220, 30, 40] : [30, 20, 20];
+      if (Math.hypot(x - 52, y - 7) < 5) c = [250, 210, 0];
+      data.set([...c, 255], (y * W + x) * 4);
+    }
+  }
+  return { width: W, height: Hh, data };
+}
+
+test('lasso keeps the pixels whose centre is inside', () => {
+  const m = H.cut.lassoMask([0.25, 0.25, 0.75, 0.25, 0.75, 0.75, 0.25, 0.75], 8, 8);
+  assert.equal(m.reduce((s, v) => s + v, 0), 16);
+  assert.equal(m[2 * 8 + 2], 1);
+  assert.equal(m[1 * 8 + 2], 0);
+});
+
+test('removing the background leaves the figure (and the sun), trimmed', () => {
+  const img = scene();
+  const r = H.cut.build(img, { ops: [{ a: 1 }] });
+  // figure 22 +- 11.x and the sun at x 48..56, y 3..11
+  assert.deepEqual([r.x0, r.y0, r.x0 + r.width, r.y0 + r.height], [11, 3, 57, 34]);
+  const alpha = (x, y) => r.data[((y - r.y0) * r.width + (x - r.x0)) * 4 + 3];
+  assert.equal(alpha(22, 22), 255); // red inside
+  assert.equal(alpha(22, 11), 255); // dark border
+  assert.equal(alpha(40, 30), 0); // background between figure and sun
+});
+
+test('a lasso around the figure plus background removal keeps only the figure', () => {
+  const img = scene();
+  const poly = [6, 6, 40, 6, 40, 38, 6, 38].map((v, i) => v / (i % 2 ? 40 : 60));
+  const r = H.cut.build(img, { lasso: poly, ops: [{ a: 1 }] });
+  assert.deepEqual([r.x0, r.y0, r.width, r.height], [11, 11, 23, 23]);
+  // tapping the red removes only the red inside the border
+  const m = H.cut.mask(img, { lasso: poly, ops: [{ a: 1 }, { x: 22 / 60, y: 22 / 40 }] }).keep;
+  assert.equal(m[22 * 60 + 22], 0);
+  assert.equal(m[22 * 60 + 11], 1);
+});
+
+test('crop alone keeps the rectangle as it is; nothing left gives null', () => {
+  const img = scene();
+  const r = H.cut.build(img, { crop: [0.5, 0, 1, 0.5] });
+  assert.deepEqual([r.x0, r.y0, r.width, r.height], [30, 0, 30, 20]);
+  assert.ok(r.data.every((v, i) => i % 4 !== 3 || v === 255));
+  assert.equal(H.cut.build(img, { crop: [0, 0.75, 0.2, 1], ops: [{ a: 1 }] }), null);
+});
+
+test('cut settings from elsewhere are checked', () => {
+  assert.equal(H.cut.sanitize(null), null);
+  assert.equal(H.cut.sanitize({ crop: [0.5, 0.5, 0.2, 0.9] }), null);
+  assert.equal(H.cut.sanitize({ ops: [{ x: 'a' }], lasso: [1, 2] }), null);
+  const c = H.cut.sanitize({ crop: [-1, 0, 0.5, 2], ops: [{ a: true }, { x: 0.1, y: 0.2 }, 'x'], tol: 999 });
+  assert.deepEqual(c, { crop: [0, 0, 0.5, 1], lasso: null, ops: [{ a: 1 }, { x: 0.1, y: 0.2 }], tol: 255 });
+});
+
+test('outline: a ring around the beads, the pattern grows only where needed', () => {
+  const ring = (P) => P.codes.reduce((s, c) => s + (c === 18 ? 1 : 0), 0);
+  // margin all round: same size
+  let P = H.pattern.addOutline(grid(['....', '.11.', '.11.', '....']), 18, 1);
+  assert.equal(P.w, 4); assert.equal(P.h, 4); assert.equal(ring(P), 12);
+  // no margin: grows by one on each side, the diagonals are filled
+  P = H.pattern.addOutline(grid(['111', '111', '111']), 18, 1);
+  assert.equal(P.w, 5); assert.equal(P.h, 5); assert.equal(ring(P), 16);
+  assert.equal(P.codes[0], 18);
+  // margin only on the right: grows left, up and down
+  P = H.pattern.addOutline(grid(['11..', '11..']), 18, 1);
+  assert.equal(P.w, 5); assert.equal(P.h, 4);
+  // two beads thick: rounded corners
+  P = H.pattern.addOutline(grid(['1']), 18, 2);
+  assert.equal(P.w, 5); assert.equal(ring(P), 20);
+  assert.equal(P.codes[0], 0);
+  // off
+  const Q = grid(['1']);
+  assert.equal(H.pattern.addOutline(Q, 18, 0), Q);
 });
