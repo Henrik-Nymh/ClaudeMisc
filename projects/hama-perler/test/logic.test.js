@@ -147,3 +147,47 @@ test('photo check finds swapped beads despite tinted light and perspective', () 
   assert.deepEqual(res2.errors.filter((e) => e.sure).map((e) => `${e.u},${e.v}`).sort(), found);
   assert.notEqual(res2.orient.rot, 0);
 });
+
+// Pixel-art sprite (w x h art pixels) scaled to W x H with nearest neighbour, like an exported PNG.
+function sprite(w, h, W, H, transparentBg) {
+  const art = [];
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const ring = Math.min(x, y, w - 1 - x, h - 1 - y);
+    art.push(ring === 0 ? (transparentBg ? null : [20, 20, 20]) : (x * 7 + y * 3) % 5 === 0 ? [230, 40, 40] : ring % 2 ? [250, 220, 40] : [40, 120, 220]);
+  }
+  const data = new Uint8ClampedArray(W * H * 4);
+  for (let Y = 0; Y < H; Y++) for (let X = 0; X < W; X++) {
+    const c = art[Math.min(h - 1, Math.floor(((Y + 0.5) * h) / H)) * w + Math.min(w - 1, Math.floor(((X + 0.5) * w) / W))];
+    const i = (Y * W + X) * 4;
+    if (c) { data[i] = c[0]; data[i + 1] = c[1]; data[i + 2] = c[2]; data[i + 3] = 255; }
+  }
+  return { width: W, height: H, data };
+}
+
+test('pixel art is recognised at its own resolution, also when scaled up', () => {
+  const D = H.pattern.detectPixelGrid;
+  let g = D(sprite(32, 32, 320, 320));
+  assert.deepEqual([g.w, g.h, g.scale], [32, 32, 10]);
+  g = D(sprite(24, 16, 24, 16));
+  assert.deepEqual([g.w, g.h], [24, 16]);
+  g = D(sprite(32, 20, 100, 62.5 | 0));
+  assert.deepEqual([g.w, g.h], [32, 20]);
+  g = D(sprite(40, 30, 160, 120, true));
+  assert.deepEqual([g.w, g.h], [40, 30]);
+  assert.equal(g.colors, 3);
+});
+
+test('photos and big flat graphics are not taken for pixel art', () => {
+  const D = H.pattern.detectPixelGrid;
+  const W = 300, Hh = 200, data = new Uint8ClampedArray(W * Hh * 4);
+  let s = 7;
+  for (let i = 0; i < data.length; i += 4) {
+    s = (s * 1103515245 + 12345) & 0x7fffffff;
+    data[i] = s & 255; data[i + 1] = (s >> 8) & 255; data[i + 2] = (s >> 16) & 255; data[i + 3] = 255;
+  }
+  assert.equal(D({ width: W, height: Hh, data }), null);
+  // 1:1 graphic larger than 200 px with few colours: not treated as one bead per pixel
+  assert.equal(D(sprite(300, 300, 300, 300)), null);
+  // pixel-art sprite bigger than the 400-bead limit
+  assert.equal(D(sprite(500, 20, 1000, 40)), null);
+});

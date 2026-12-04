@@ -89,6 +89,7 @@
     src.el = el; src.name = name; src.sample = sample;
     src.aspect = (el.naturalHeight || el.height) / (el.naturalWidth || el.width);
     src.cache = null;
+    src.grid = sample ? null : pixelGrid(el);
     $('srcName').textContent = name;
     $('srcHint').textContent = sample
       ? 'Last opp ditt eget, slipp et bilde på mønsteret eller lim inn (Ctrl+V).'
@@ -98,12 +99,40 @@
     syncInputs();
   }
 
+  // Pixel art at its own resolution (one bead per art pixel), or null for photos and drawings.
+  function pixelGrid(el) {
+    const iw = el.naturalWidth || el.width, ih = el.naturalHeight || el.height;
+    if (!iw || !ih || iw * ih > 4096 * 4096) return null;
+    try {
+      const c = document.createElement('canvas');
+      c.width = iw; c.height = ih;
+      const g = c.getContext('2d', { willReadFrequently: true });
+      g.drawImage(el, 0, 0);
+      return H.pattern.detectPixelGrid(g.getImageData(0, 0, iw, ih));
+    } catch (e) { return null; }
+  }
+  // pixelFrom remembers the width chosen before a sprite took over, so the next photo gets it back
+  let pixelFrom = null;
+  function usePixelGrid() {
+    const g = src.grid;
+    if (!pixelFrom) pixelFrom = { w: S.w };
+    S.w = g.w; S.h = g.h; S.mode = 'dominant'; S.dither = 0;
+    syncInputs();
+  }
+
   function loadFile(file) {
     if (!file || !/^image\//.test(file.type)) { toast('Det ser ikke ut som et bilde'); return; }
     const url = URL.createObjectURL(file);
     const img = new Image();
     img.onload = () => {
       setSource(img, (file.name || '').replace(/\.[a-z0-9]{2,5}$/i, '') || 'Bilde', false);
+      if (src.grid) {
+        usePixelGrid();
+        toast(`Pikselkunst: ${src.grid.w} × ${src.grid.h} piksler, én perle per piksel`);
+      } else if (pixelFrom) {
+        S.w = pixelFrom.w; S.h = Math.max(4, Math.round(S.w * src.aspect)); pixelFrom = null;
+        syncInputs();
+      }
       if (lan.on) { lanCreate(file, img); return; }
       regenerate(true);
       // keep a reduced copy so the page remembers the picture next time
@@ -305,7 +334,8 @@
     $('sat').value = S.sat; $('satOut').textContent = S.sat;
     $('center').checked = S.center;
     const n = boardN();
-    $('quick').innerHTML = [1, 2, 3, 4].map((k) => `<button class="btn small" data-w="${k * n}" title="${k * n} perler bredt">${k} brett bredt</button>`).join('');
+    $('quick').innerHTML = [1, 2, 3, 4].map((k) => `<button class="btn small" data-w="${k * n}" title="${k * n} perler bredt">${k} brett bredt</button>`).join('') +
+      (src.grid ? `<button class="btn small" data-pixel aria-pressed="${S.w === src.grid.w && S.h === src.grid.h}">Én perle per piksel (${src.grid.w} × ${src.grid.h})</button>` : '');
     $('beadType').innerHTML = Object.entries(PAL.TYPES).map(([id, t]) =>
       `<label><input type="radio" name="btype" value="${id}" ${id === S.type ? 'checked' : ''}> ${t.name}</label>`).join('');
     const bs = $('boardSel');
@@ -319,6 +349,7 @@
   }
 
   function setW(w) {
+    pixelFrom = null;
     S.w = Math.max(4, Math.min(400, Math.round(w) || 4));
     if (S.lock) S.h = Math.max(4, Math.min(400, Math.round(S.w * src.aspect)));
     syncInputs(); regenerate(true);
@@ -326,12 +357,17 @@
   $('wIn').addEventListener('change', (e) => setW(+e.target.value));
   $('wRange').addEventListener('input', (e) => setW(+e.target.value));
   $('hIn').addEventListener('change', (e) => {
+    pixelFrom = null;
     S.h = Math.max(4, Math.min(400, Math.round(+e.target.value) || 4));
     if (S.lock) S.w = Math.max(4, Math.min(400, Math.round(S.h / src.aspect)));
     syncInputs(); regenerate(true);
   });
   $('lock').onclick = () => { S.lock = !S.lock; if (S.lock) S.h = Math.max(4, Math.round(S.w * src.aspect)); syncInputs(); regenerate(true); };
-  $('quick').addEventListener('click', (e) => { const b = e.target.closest('[data-w]'); if (b) setW(+b.dataset.w); });
+  $('quick').addEventListener('click', (e) => {
+    if (e.target.closest('[data-pixel]') && src.grid) { usePixelGrid(); regenerate(true); return; }
+    const b = e.target.closest('[data-w]');
+    if (b) setW(+b.dataset.w);
+  });
   document.querySelectorAll('input[name=mode]').forEach((r) => r.addEventListener('change', () => { S.mode = r.value; regenerate(false); }));
   $('beadType').addEventListener('change', (e) => {
     S.type = e.target.value; syncInputs(); renderPalette(); regenerate(true);
@@ -862,7 +898,7 @@
       lan.proj = meta; lan.lastSaved = JSON.stringify(snapshot()); lan.needThumb = false;
       setHash(meta.id);
       lanStatus('Lagret på PC-en');
-      toast('Bildet er lagret på PC-en');
+      toast(src.grid ? `Pikselkunst (${src.grid.w} × ${src.grid.h}, én perle per piksel), lagret på PC-en` : 'Bildet er lagret på PC-en');
     } catch (e) {
       lanStatus('Kunne ikke lagre bildet på PC-en');
       toast('Kunne ikke lagre bildet på PC-en');

@@ -184,6 +184,60 @@
     return { w, h, codes };
   }
 
+  // Is this pixel art, and if so how many "art pixels" across and down? Pixel art has few exact
+  // colours and every colour change sits on a regular grid (the image may be scaled up, also by a
+  // non-integer factor with nearest-neighbour). Returns {w, h, scale, colors} or null.
+  function detectPixelGrid(src, opt) {
+    const o = opt || {};
+    const maxColors = o.maxColors || 256, maxSide = o.maxSide || 400;
+    const W = src.width, Hh = src.height, d = src.data;
+    if (W < 4 || Hh < 4 || W * Hh > 4096 * 4096) return null;
+    const px = new Uint32Array(W * Hh);
+    const seen = new Set();
+    for (let i = 0, j = 0; i < px.length; i++, j += 4) {
+      const v = d[j + 3] < 128 ? 0 : ((d[j] << 16) | (d[j + 1] << 8) | d[j + 2]) + 1;
+      px[i] = v;
+      if (!seen.has(v)) { seen.add(v); if (seen.size > maxColors + 1) return null; }
+    }
+    if (seen.size < 2) return null;
+    // colour changes per column boundary (x-1 | x) and per row boundary
+    const ex = new Float64Array(W), ey = new Float64Array(Hh);
+    for (let y = 0; y < Hh; y++) {
+      const r = y * W;
+      for (let x = 1; x < W; x++) if (px[r + x] !== px[r + x - 1]) ex[x]++;
+      if (y) for (let x = 0; x < W; x++) if (px[r + x] !== px[r - W + x]) ey[y]++;
+    }
+    // smallest n (art pixels along the axis) whose grid lines explain ~all colour changes
+    function axis(e, N) {
+      let total = 0;
+      for (let i = 1; i < N; i++) total += e[i];
+      if (!total) return 0;
+      for (let n = 1; n <= Math.min(N, maxSide); n++) {
+        const step = N / n;
+        if (step < 2 && n !== N) continue;
+        let ok = 0;
+        for (let i = 1; i < N; i++) {
+          if (!e[i]) continue;
+          const k = Math.round(i / step);
+          if (k > 0 && k < n && Math.abs(i - k * step) <= 0.6) ok += e[i];
+        }
+        if (ok >= total * 0.995) return n;
+      }
+      return -1;
+    }
+    let w = axis(ex, W), h = axis(ey, Hh);
+    if (w < 0 || h < 0) return null;
+    if (!w && !h) return null;
+    if (!w) w = Math.max(1, Math.round((W * h) / Hh));
+    if (!h) h = Math.max(1, Math.round((Hh * w) / W));
+    const sx = W / w, sy = Hh / h;
+    if (w > maxSide || h > maxSide || w < 4 || h < 4) return null;
+    if (sx / sy > 1.34 || sy / sx > 1.34) return null; // art pixels should be (roughly) square
+    // no scaling at all: only trust it for small images, a big flat-colour graphic is not pixel art
+    if (sx < 2 && Math.max(W, Hh) > 200) return null;
+    return { w, h, scale: Math.round(((sx + sy) / 2) * 100) / 100, colors: seen.size - (seen.has(0) ? 1 : 0) };
+  }
+
   // Board layout: n x n pegs per board; pattern offset (ox, oy) inside the board grid.
   function boards(w, h, n, center) {
     const bx = Math.max(1, Math.ceil(w / n)), by = Math.max(1, Math.ceil(h / n));
@@ -222,6 +276,6 @@
     return m;
   }
 
-  H.pattern = { sampleCells, adjust, quantize, counts, removeBackground, despeckle, convert, boards,
+  H.pattern = { sampleCells, adjust, quantize, counts, removeBackground, despeckle, convert, detectPixelGrid, boards,
     boardName, locate, boardRect, countsInRect };
 })(globalThis.Hama = globalThis.Hama || {});
