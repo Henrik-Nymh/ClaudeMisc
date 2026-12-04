@@ -42,6 +42,9 @@
       canvas.width = Math.max(1, Math.round(r.width * dpr));
       canvas.height = Math.max(1, Math.round(r.height * dpr));
       if (changed && st.needFit) fit();
+      else if (changed && performance.now() < (st.refitUntil || 0)) {
+        if (st.focus) zoomToRect(st.focus.x0, st.focus.y0, st.focus.cols, st.focus.rows); else fit();
+      }
       render();
     }
 
@@ -216,6 +219,8 @@
         const n = cells || 13;
         zoomToRect(x - (n >> 1), y - (n >> 1), n, n);
       },
+      // Refit to the pattern (or the focused board) when the canvas changes size in the next moment.
+      refitOnResize(ms) { st.refitUntil = performance.now() + (ms || 1000); },
       fit, zoomBy(f) { zoomAt(f, (st.cw + RL) / 2, (st.ch + RT) / 2); },
       theme() { readTheme(); render(); },
       render, state: st,

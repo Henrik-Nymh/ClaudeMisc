@@ -269,7 +269,7 @@ legend { font-weight: 800; padding: 0; margin-bottom: 6px; }
 .compare canvas { width: 100%; height: auto; border-radius: 8px; display: block; image-rendering: pixelated; }
 
 .toast {
-  position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 10;
+  position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 50;
   background: var(--label-bg); color: var(--label-ink); padding: 10px 16px; border-radius: 999px; font-weight: 700;
 }
 
@@ -339,4 +339,22 @@ body:not(.lan) .lan-only { display: none !important; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .chip, .tg, .btn { transition: background-color .15s, border-color .15s, opacity .15s; }
+}
+
+/* Full screen viewer: only the toolbar and the pattern stay. */
+#fullBtn .ic-off, body.full #fullBtn .ic-on { display: none; }
+body.full #fullBtn .ic-off { display: inline; }
+body.full .top, body.full .side, body.full .counts, body.full #download { display: none !important; }
+body.full { overflow: hidden; }
+body.full .stage {
+  position: fixed; inset: 0; z-index: 40; height: 100vh; height: 100dvh;
+  background: var(--bg);
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+body.full .toolbar { padding-block: 4px; }
+@media (max-width: 899px) {
+  /* one swipeable row of tools, so the pattern gets the height */
+  body.full .toolbar { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  body.full .toolbar::-webkit-scrollbar { display: none; }
+  body.full .toolbar > * { flex-shrink: 0; }
 }

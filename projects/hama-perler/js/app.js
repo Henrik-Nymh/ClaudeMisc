@@ -398,6 +398,28 @@
     const b = $('tg' + k[0].toUpperCase() + k.slice(1));
     b.onclick = () => { S.view[k] = !S.view[k]; b.setAttribute('aria-pressed', S.view[k]); view.setOptions({ [k]: S.view[k] }); persist(); };
   });
+  // Full screen: CSS hides everything but the viewer (works on iPhone, which has no
+  // element fullscreen); where the browser allows it, real fullscreen hides its UI too.
+  function setFull(on) {
+    if (document.body.classList.contains('full') === on) return;
+    view.refitOnResize();
+    document.body.classList.toggle('full', on);
+    $('fullBtn').setAttribute('aria-pressed', on);
+    $('fullBtn').setAttribute('aria-label', on ? 'Avslutt fullskjerm' : 'Fullskjerm');
+    $('fullBtn').title = on ? 'Avslutt fullskjerm (F / Esc)' : 'Fullskjerm (F)';
+    const de = document.documentElement;
+    try {
+      if (on && de.requestFullscreen && !document.fullscreenElement) de.requestFullscreen().catch(() => {});
+      if (!on && document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    } catch (e) { /* CSS-only full screen is enough */ }
+  }
+  $('fullBtn').onclick = () => setFull(!document.body.classList.contains('full'));
+  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) setFull(false); });
+  document.addEventListener('keydown', (e) => {
+    if (e.target.closest('input, select, textarea, dialog') || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === 'f' || e.key === 'F') setFull(!document.body.classList.contains('full'));
+    else if (e.key === 'Escape' && document.body.classList.contains('full')) setFull(false);
+  });
   $('countMode').addEventListener('change', (e) => { S.view.count = e.target.value; view.setOptions({ count: S.view.count }); renderSelHint(); persist(); });
 
   let downloads = null;
