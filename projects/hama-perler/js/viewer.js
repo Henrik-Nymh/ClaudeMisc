@@ -330,10 +330,11 @@
         else ctx.rect(x + (s > 8 ? 0.5 : 0), y + (s > 8 ? 0.5 : 0), s - (s > 8 ? 1 : 0), s - (s > 8 ? 1 : 0));
       }
       ctx.fill();
-      if (s >= 6) {
-        // a darker rim keeps light beads (white, cream) apart from the board and empty pegs
-        ctx.strokeStyle = H.color.shade(e.rgb, -0.38);
-        ctx.lineWidth = Math.max(0.8, s * 0.05);
+      // a darker rim keeps light beads (white, cream) apart from the board and empty pegs;
+      // zoomed out, only light beads get it, or the whole pattern would look darker
+      if (s >= 6 || (s >= 2 && H.color.luminance(e.rgb) > 0.6)) {
+        ctx.strokeStyle = H.color.shade(e.rgb, s >= 6 ? -0.38 : -0.3);
+        ctx.lineWidth = s >= 6 ? Math.max(0.8, s * 0.05) : Math.max(0.6, s * 0.1);
         ctx.stroke();
       }
       if (!dim) holes.push([e, pts]);
