@@ -49,10 +49,12 @@ def now_ms():
 def lan_ips():
     """IPv4 addresses other devices on the network can use to reach this PC."""
     ips = set()
+    primary = None
     try:
         s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-        s.connect(("10.255.255.255", 1))  # no packet is sent; this only picks the outgoing interface
-        ips.add(s.getsockname()[0])
+        s.connect(("192.168.255.255", 1))  # no packet is sent; this only picks the outgoing interface
+        primary = s.getsockname()[0]
+        ips.add(primary)
         s.close()
     except OSError:
         pass
@@ -61,10 +63,15 @@ def lan_ips():
     except OSError:
         pass
 
-    def rank(ip):
-        return (0 if ip.startswith("192.168.") else 1 if ip.startswith("10.") else 2 if ip.startswith("172.") else 3, ip)
+    # Addresses phones on the wifi can never reach: loopback, link-local, VPN
+    # tunnels (198.18/15) and VirtualBox's default host-only network.
+    skip = ("127.", "169.254.", "0.", "198.18.", "198.19.", "192.168.56.")
 
-    return sorted((ip for ip in ips if not ip.startswith(("127.", "169.254.", "0."))), key=rank)
+    def rank(ip):
+        lan = 0 if ip.startswith("192.168.") else 1 if ip.startswith("10.") else 2 if ip.startswith("172.") else 3
+        return (ip != primary, lan, ip)
+
+    return sorted((ip for ip in ips if not ip.startswith(skip)), key=rank)
 
 
 class Store:
