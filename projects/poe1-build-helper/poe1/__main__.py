@@ -391,7 +391,8 @@ def main(argv: list[str] | None = None) -> int:
     def add_trade_opts(s):
         s.add_argument("--league", default=DEFAULT_LEAGUE, help=f"default: $POE1_LEAGUE or {DEFAULT_LEAGUE!r}")
         s.add_argument("--realm", default="pc")
-        s.add_argument("--status", default="online", choices=trade.STATUS_OPTIONS)
+        s.add_argument("--status", default="securable", choices=trade.STATUS_OPTIONS,
+                       help="securable = Instant Buyout only (default)")
         s.add_argument("--max-price", type=float)
         s.add_argument("--currency", help="price currency id (chaos, divine, ...); default chaos equivalent")
         s.add_argument("--ilvl-min", type=int)

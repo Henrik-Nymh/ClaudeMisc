@@ -136,7 +136,7 @@ def _clean(x: float):
 
 @dataclass
 class Query:
-    status: str = "online"
+    status: str = "securable"  # Instant Buyout only (the owner's preference)
     name: str | None = None
     base: str | None = None
     category: str | None = None

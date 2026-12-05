@@ -77,3 +77,5 @@ quirks, gotchas, decisions and why). Keep each one to a line or two.
   `<Input name="presetBossSkills" string="Sirus Meteor"/>` in the *active* ConfigSet (check
   `activeConfigSet`), then read `TotalNumberOfHits` and `<Type>TakenHit`. PoB/poe.ninja EHP counts
   block/evade as average reduction (block builds show huge or infinite EHP): judge one-shot safety by max hit.
+- Trade searches for the owner: Instant Buyout only (`status: securable`). It is the default in
+  `poe1` since 2026-12-05; don't hand out links with `online`.

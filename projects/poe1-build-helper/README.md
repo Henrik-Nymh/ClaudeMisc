@@ -52,7 +52,8 @@ python3 -m poe1 decode build.txt -o build.xml
 python3 -m poe1 data                                    # refresh cached game data
 ```
 
-Set `POE1_LEAGUE=Covens` to skip `--league`. Run the tests with
+Trade searches default to `--status securable` (Instant Buyout listings only); pass
+`--status online` to include in-person trades. Set `POE1_LEAGUE=Covens` to skip `--league`. Run the tests with
 `python3 -m unittest discover -s tests`. The headless test is skipped if PoB is
 not set up.
 
