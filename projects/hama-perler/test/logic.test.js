@@ -239,6 +239,85 @@ test('a lasso around the figure plus background removal keeps only the figure', 
   assert.equal(m[22 * 60 + 11], 1);
 });
 
+test('snap shrinks a rough line to the figure; off, the line is used as drawn', () => {
+  const img = scene();
+  const poly = [6, 6, 40, 6, 40, 38, 6, 38].map((v, i) => v / (i % 2 ? 40 : 60));
+  const r = H.cut.build(img, { lasso: poly, snap: true });
+  assert.deepEqual([r.x0, r.y0, r.width, r.height], [11, 11, 23, 23]);
+  const raw = H.cut.build(img, { lasso: poly });
+  assert.deepEqual([raw.x0, raw.y0, raw.width, raw.height], [6, 6, 34, 32]);
+});
+
+// Sky above and grass below (two background colours), a red figure with a dark border, a yellow
+// ball on its own next to it, and a white speck in the sky.
+function scene2() {
+  const W = 300, Hh = 200, data = new Uint8ClampedArray(W * Hh * 4);
+  let seed = 3;
+  const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return (seed % 15) - 7; };
+  for (let y = 0; y < Hh; y++) {
+    for (let x = 0; x < W; x++) {
+      let c = y < 100 ? [140 + rnd(), 200 + rnd(), 240 + rnd()] : [60 + rnd(), 150 + rnd(), 50 + rnd()];
+      const d = Math.hypot(x - 150, y - 100);
+      if (d < 50) c = d < 46 ? [220, 30, 40] : [30, 20, 20];
+      if (Math.hypot(x - 215, y - 100) < 6) c = [250, 210, 0];
+      if (x >= 60 && x < 63 && y >= 40 && y < 43) c = [255, 255, 255];
+      data.set([...c, 255], (y * W + x) * 4);
+    }
+  }
+  return { width: W, height: Hh, data };
+}
+
+test('snap removes a background of several colours and the specks left in it', () => {
+  const img = scene2(), W = 300;
+  const poly = [40, 20, 250, 20, 250, 180, 40, 180].map((v, i) => v / (i % 2 ? 200 : 300));
+  const m = H.cut.mask(img, { lasso: poly, snap: true });
+  assert.ok(m.snapped > 0);
+  const k = (x, y) => m.keep[y * W + x];
+  assert.equal(k(150, 100), 1); // red inside
+  assert.equal(k(150, 52), 1); // dark border
+  assert.equal(k(215, 100), 1); // the ball is a part of its own, not a speck
+  assert.equal(k(90, 40), 0); // sky
+  assert.equal(k(90, 160), 0); // grass
+  assert.equal(k(61, 41), 0); // the white speck
+  assert.deepEqual(H.cut.bbox(m.keep, W, 200), { x0: 101, y0: 51, x1: 221, y1: 150 });
+  // Remove background takes only the main colour of the edge, so sky or grass is left
+  const auto = H.cut.mask(img, { lasso: poly, ops: [{ a: 1 }] }).keep;
+  assert.ok(auto.reduce((s, v) => s + v, 0) > m.keep.reduce((s, v) => s + v, 0) * 2);
+});
+
+test('snap stops at sharp edges: a white spot on the figure stays though a white cloud is on the line', () => {
+  const W = 80, Hh = 60, data = new Uint8ClampedArray(W * Hh * 4);
+  let seed = 11;
+  const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return (seed % 11) - 5; };
+  for (let y = 0; y < Hh; y++) {
+    for (let x = 0; x < W; x++) {
+      let c = [140 + rnd(), 200 + rnd(), 240 + rnd()];
+      if (x >= 20 && x < 60 && y < 8) c = [250, 250, 250]; // cloud across the top of the line
+      if (Math.hypot(x - 40, y - 32) < 18) c = [220, 30, 40];
+      if (Math.hypot(x - 40, y - 14) < 4) c = [255, 255, 255]; // spot on the top edge of the figure
+      data.set([...c, 255], (y * W + x) * 4);
+    }
+  }
+  const img = { width: W, height: Hh, data };
+  const m = H.cut.mask(img, { lasso: [6, 5, 74, 5, 74, 56, 6, 56].map((v, i) => v / (i % 2 ? 60 : 80)), snap: true });
+  assert.equal(m.keep[12 * W + 40], 1); // the spot
+  assert.equal(m.keep[6 * W + 30], 0); // the cloud
+  assert.equal(m.keep[30 * W + 10], 0); // sky
+  assert.deepEqual(H.cut.bbox(m.keep, W, Hh), { x0: 23, y0: 11, x1: 58, y1: 50 });
+});
+
+test('snap gives up when there is no clear background, or nothing would be left', () => {
+  const W = 40, Hh = 40, data = new Uint8ClampedArray(W * Hh * 4);
+  for (let i = 0; i < W * Hh; i++) data.set([(i * 37) % 256, (i * 91) % 256, (i * 53) % 256, 255], i * 4);
+  const noisy = { width: W, height: Hh, data };
+  const poly = [0.1, 0.1, 0.9, 0.1, 0.9, 0.9, 0.1, 0.9];
+  assert.equal(H.cut.mask(noisy, { lasso: poly, snap: true }).snapped, 0);
+  const flat = { width: W, height: Hh, data: new Uint8ClampedArray(W * Hh * 4).fill(200) };
+  const m = H.cut.mask(flat, { lasso: poly, snap: true });
+  assert.equal(m.snapped, 0);
+  assert.ok(m.keep.includes(1));
+});
+
 test('crop alone keeps the rectangle as it is; nothing left gives null', () => {
   const img = scene();
   const r = H.cut.build(img, { crop: [0.5, 0, 1, 0.5] });
@@ -252,7 +331,9 @@ test('cut settings from elsewhere are checked', () => {
   assert.equal(H.cut.sanitize({ crop: [0.5, 0.5, 0.2, 0.9] }), null);
   assert.equal(H.cut.sanitize({ ops: [{ x: 'a' }], lasso: [1, 2] }), null);
   const c = H.cut.sanitize({ crop: [-1, 0, 0.5, 2], ops: [{ a: true }, { x: 0.1, y: 0.2 }, 'x'], tol: 999 });
-  assert.deepEqual(c, { crop: [0, 0, 0.5, 1], lasso: null, ops: [{ a: 1 }, { x: 0.1, y: 0.2 }], tol: 255 });
+  assert.deepEqual(c, { crop: [0, 0, 0.5, 1], lasso: null, snap: false, ops: [{ a: 1 }, { x: 0.1, y: 0.2 }], tol: 255 });
+  assert.equal(H.cut.sanitize({ lasso: [0, 0, 1, 0, 1, 1], snap: 1 }).snap, true);
+  assert.equal(H.cut.sanitize({ crop: [0, 0, 0.5, 1], snap: true }).snap, false);
 });
 
 test('outline: a ring around the beads, the pattern grows only where needed', () => {

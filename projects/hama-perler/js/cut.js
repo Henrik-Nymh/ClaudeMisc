@@ -5,8 +5,9 @@
 // fit any copy of it:
 //   crop  [x0, y0, x1, y1] or null
 //   lasso [x0, y0, x1, y1, ...] polygon around what to keep, or null
+//   snap  true to shrink the lasso to the figure inside it (see snap below)
 //   ops   areas to remove, in order: {a: 1} = background from the edges, {x, y} = area at a point
-//   tol   colour tolerance for ops (0..255)
+//   tol   colour tolerance for snap and ops (0..255)
 (function (H) {
   'use strict';
 
@@ -52,27 +53,36 @@
     return m;
   }
 
-  // Remove (keep = 0) the 4-connected area reached from the seeds whose colour is within tol of ref.
-  function flood(img, keep, seeds, ref, tol) {
-    const w = img.width, n = img.width * img.height, d = img.data;
-    const seen = new Uint8Array(n), stack = new Int32Array(n);
+  // Remove (keep = 0) the 4-connected kept area reached from the seeds over pixels that pass
+  // like(j), j being the pixel's index in the data. With near(a, b), a step from pixel a to its
+  // neighbour b is only taken when near says yes (so the fill can stop at sharp edges).
+  function fill(img, keep, seeds, like, near) {
+    const w = img.width, n = img.width * img.height;
+    const st = new Uint8Array(n), stack = new Int32Array(n); // st: 1 = taken, 2 = not like
     let sp = 0, removed = 0;
-    const visit = (i) => {
-      if (seen[i] || !keep[i]) return;
-      seen[i] = 1;
-      if (dist(d, i * 4, ref[0], ref[1], ref[2]) <= tol) stack[sp++] = i;
+    const visit = (i, from) => {
+      if (st[i] || !keep[i]) return;
+      if (!like(i * 4)) { st[i] = 2; return; }
+      if (near && from >= 0 && !near(from * 4, i * 4)) return; // may still be reached from elsewhere
+      st[i] = 1; stack[sp++] = i;
     };
-    for (const s of seeds) visit(s);
+    for (const s of seeds) visit(s, -1);
     while (sp) {
       const i = stack[--sp];
       keep[i] = 0; removed++;
       const x = i % w;
-      if (x > 0) visit(i - 1);
-      if (x < w - 1) visit(i + 1);
-      if (i >= w) visit(i - w);
-      if (i + w < n) visit(i + w);
+      if (x > 0) visit(i - 1, i);
+      if (x < w - 1) visit(i + 1, i);
+      if (i >= w) visit(i - w, i);
+      if (i + w < n) visit(i + w, i);
     }
     return removed;
+  }
+
+  // Remove the area reached from the seeds whose colour is within tol of ref.
+  function flood(img, keep, seeds, ref, tol) {
+    const d = img.data;
+    return fill(img, keep, seeds, (j) => dist(d, j, ref[0], ref[1], ref[2]) <= tol);
   }
 
   // Kept pixels on the edge of what is kept (the picture border, or next to a removed pixel).
@@ -115,24 +125,104 @@
     return bg ? flood(img, keep, edge, bg, tol) : 0;
   }
 
-  // Which pixels are kept (Uint8Array, 1 = keep) inside which crop rectangle.
+  // The main colours of the given pixels, each one at least 3 % of them (so a line that crosses
+  // the figure for a moment does not make the figure count as background).
+  function palette(img, px, tol) {
+    const d = img.data, step = Math.max(1, Math.floor(px.length / 1200)), r = tol / 2, cl = [];
+    let total = 0;
+    for (let k = 0; k < px.length; k += step) {
+      const j = px[k] * 4;
+      total++;
+      let best = null, bd = r;
+      for (const c of cl) {
+        const e = dist(d, j, c[0] / c[3], c[1] / c[3], c[2] / c[3]);
+        if (e <= bd) { bd = e; best = c; }
+      }
+      if (best) { best[0] += d[j]; best[1] += d[j + 1]; best[2] += d[j + 2]; best[3]++; }
+      else if (cl.length < 64) cl.push([d[j], d[j + 1], d[j + 2], 1]);
+    }
+    const min = Math.max(3, total * 0.03);
+    return cl.filter((c) => c[3] >= min).map((c) => [c[0] / c[3], c[1] / c[3], c[2] / c[3]]);
+  }
+
+  // Remove kept specks on their own (8-connected) that are tiny next to the biggest part and the picture.
+  function dropSpecks(keep, w, h) {
+    const n = w * h, lab = new Int32Array(n), stack = new Int32Array(n), sizes = [0];
+    for (let s = 0; s < n; s++) {
+      if (!keep[s] || lab[s]) continue;
+      const id = sizes.length;
+      let sp = 0, size = 0;
+      lab[s] = id; stack[sp++] = s;
+      while (sp) {
+        const i = stack[--sp], x = i % w, y = (i - x) / w;
+        size++;
+        for (let yy = Math.max(0, y - 1); yy <= Math.min(h - 1, y + 1); yy++) {
+          for (let xx = Math.max(0, x - 1); xx <= Math.min(w - 1, x + 1); xx++) {
+            const j = yy * w + xx;
+            if (keep[j] && !lab[j]) { lab[j] = id; stack[sp++] = j; }
+          }
+        }
+      }
+      sizes.push(size);
+    }
+    let big = 0;
+    for (const v of sizes) if (v > big) big = v;
+    const lim = Math.min(big * 0.003, n * 0.0003);
+    let removed = 0;
+    for (let i = 0; i < n; i++) if (keep[i] && sizes[lab[i]] < lim) { keep[i] = 0; removed++; }
+    return removed;
+  }
+
+  // Shrink a rough line to the figure inside it. The colours just inside the line are taken as the
+  // background (a few of them, so a sky and a lawn both count). They are removed wherever they are
+  // connected to the line without a sharp edge in between (so a white spot on the figure stays even
+  // if there is a white cloud on the line), then small specks left on their own go too. inside is
+  // the lasso mask.
+  // Returns how many pixels were removed: 0 if no background was found, or if nothing would be left.
+  function snap(img, keep, inside, tol) {
+    const w = img.width, h = img.height, d = img.data;
+    let seeds = [];
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const i = y * w + x;
+        if (keep[i] && ((x > 0 && !inside[i - 1]) || (x < w - 1 && !inside[i + 1]) || (y > 0 && !inside[i - w]) || (y < h - 1 && !inside[i + w]))) seeds.push(i);
+      }
+    }
+    // the line goes outside the picture all the way round: start from the edge of the picture
+    if (seeds.length < 8) seeds = edgePixels(keep, w, h);
+    const pal = palette(img, seeds, tol), k = pal.length;
+    if (!k) return 0;
+    const before = keep.slice();
+    let removed = fill(img, keep, seeds, (j) => {
+      for (let c = 0; c < k; c++) if (dist(d, j, pal[c][0], pal[c][1], pal[c][2]) <= tol) return true;
+      return false;
+    }, (a, b) => dist(d, b, d[a], d[a + 1], d[a + 2]) <= tol);
+    if (removed) removed += dropSpecks(keep, w, h);
+    if (removed && !keep.includes(1)) { keep.set(before); return 0; }
+    return removed;
+  }
+
+  // Which pixels are kept (Uint8Array, 1 = keep) inside which crop rectangle, and how many pixels
+  // snap removed (-1 when it did not run).
   function mask(img, cut) {
     const w = img.width, h = img.height, d = img.data;
     const r = cropRect(cut, w, h);
     const keep = new Uint8Array(w * h);
     for (let y = r.y0; y < r.y1; y++) for (let x = r.x0; x < r.x1; x++) keep[y * w + x] = d[(y * w + x) * 4 + 3] >= 128 ? 1 : 0;
+    const tol = cut && Number.isFinite(cut.tol) ? cut.tol : TOL;
+    let snapped = -1;
     if (cut && Array.isArray(cut.lasso) && cut.lasso.length >= 6) {
       const m = lassoMask(cut.lasso, w, h);
       for (let i = 0; i < keep.length; i++) keep[i] &= m[i];
+      if (cut.snap) snapped = snap(img, keep, m, tol);
     }
-    const tol = cut && Number.isFinite(cut.tol) ? cut.tol : TOL;
     for (const op of (cut && cut.ops) || []) {
       if (op.a) { removeEdgeColor(img, keep, tol); continue; }
       const x = Math.max(0, Math.min(w - 1, Math.floor(op.x * w))), y = Math.max(0, Math.min(h - 1, Math.floor(op.y * h)));
       const i = y * w + x;
       if (keep[i]) flood(img, keep, [i], [d[i * 4], d[i * 4 + 1], d[i * 4 + 2]], tol);
     }
-    return { keep, rect: r };
+    return { keep, rect: r, snapped };
   }
 
   // Smallest rectangle around the kept pixels, or null if nothing is kept.
@@ -179,7 +269,7 @@
   function sanitize(c) {
     if (!c || typeof c !== 'object') return null;
     const f = (v) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : null);
-    const out = { crop: null, lasso: null, ops: [], tol: TOL };
+    const out = { crop: null, lasso: null, snap: false, ops: [], tol: TOL };
     if (Array.isArray(c.crop) && c.crop.length === 4) {
       const v = c.crop.map(f);
       if (v.every((x) => x !== null) && v[2] > v[0] && v[3] > v[1]) out.crop = v;
@@ -188,6 +278,7 @@
       const v = c.lasso.map(f);
       if (v.every((x) => x !== null)) out.lasso = v;
     }
+    out.snap = !!c.snap && !!out.lasso;
     if (Array.isArray(c.ops)) {
       for (const op of c.ops.slice(0, 200)) {
         if (op && op.a) out.ops.push({ a: 1 });
@@ -198,5 +289,5 @@
     return active(out) ? out : null;
   }
 
-  H.cut = { TOL, active, dist, cropRect, lassoMask, flood, edgePixels, edgeColor, removeEdgeColor, mask, bbox, outRect, build, sanitize };
+  H.cut = { TOL, active, dist, cropRect, lassoMask, fill, flood, edgePixels, edgeColor, removeEdgeColor, palette, dropSpecks, snap, mask, bbox, outRect, build, sanitize };
 })(globalThis.Hama = globalThis.Hama || {});

@@ -57,7 +57,11 @@ to the app's own `.html/.css/.js` files.
   Floyd–Steinberg dithering, a colour limit, brightness/contrast/saturation, background
   removal (flood fill of the main border colour) and cleanup of lone beads.
 - **Beskjær / klipp ut:** crop the picture, draw around a figure to keep only it, and remove
-  the background (the edge colour) or any area with a tap, with a colour tolerance. The
+  the background (the edge colour) or any area with a tap, with a colour tolerance. *Fest til
+  figuren* shrinks a rough line to the figure: the main colours just inside the line count as
+  background and are flood-filled away (not across sharp edges), then lone specks go too. The
+  editor zooms (scroll wheel, buttons, keys + − 0, pinch) and pans (right mouse button,
+  space + drag, two fingers). The
   pattern then covers just the figure; pixel art keeps one bead per pixel. Stored as
   fractions of the picture, so it follows the project to other devices.
 - **Omriss:** a ring of 1 or 2 beads in a chosen colour around the figure (diagonals

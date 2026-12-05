@@ -240,10 +240,18 @@
       <button class="tg" data-tool="lasso" aria-pressed="true">Tegn rundt</button>
       <button class="tg" data-tool="wand" aria-pressed="false">Fjern område</button>
     </div>
+    <label class="check"><input type="checkbox" id="edSnap" checked> Fest til figuren</label>
     <button class="btn small" id="edAuto">Fjern bakgrunn</button>
     <label class="tol">Toleranse <input type="range" id="edTol" min="4" max="90"></label>
   </div>
-  <div class="edstage" id="edStage"><canvas id="edCv" aria-label="Bildet. Tegn rundt figuren, dra i rammen eller trykk på områder for å fjerne dem."></canvas></div>
+  <div class="edstage" id="edStage">
+    <canvas id="edCv" aria-label="Bildet. Tegn rundt figuren, dra i rammen eller trykk på områder for å fjerne dem."></canvas>
+    <div class="edzoom" role="group" aria-label="Zoom">
+      <button class="ib" id="edZoomOut" aria-label="Zoom ut" title="Zoom ut (−)"><svg viewBox="0 0 24 24"><path d="M5 12h14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+      <button class="ib" id="edZoomIn" aria-label="Zoom inn" title="Zoom inn (+)"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+      <button class="ib" id="edFit" aria-label="Vis hele bildet" title="Vis hele bildet (0)"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    </div>
+  </div>
   <div class="edfoot">
     <p class="hint" id="edInfo" aria-live="polite"></p>
     <button class="btn small ghost" id="edUndo">Angre</button>
