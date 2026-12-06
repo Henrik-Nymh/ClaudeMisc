@@ -248,6 +248,73 @@ for i, act in ipairs(req.actions or {}) do
     elseif act.type == "unequip" then
       local out = calcFunc({ repSlotName = act.slot, repItem = nil })
       return { stats = pick(out) }
+    elseif act.type == "timeless_scan" then
+      -- Lethal Pride (jewel type 2) by default. For every main-tree jewel socket:
+      -- allocated nodes in radius and the path cost; for act.sockets also score
+      -- every seed by the notable additions it gives (weights by addition id).
+      local jewelType = act.jewel_type or 2
+      local probe = new("Item"):Item(act.probe or ("Rarity: UNIQUE\nLethal Pride\nTimeless Jewel\nRadius: Large\n" ..
+        "Implicits: 0\nCommanded leadership over 10000 warriors under Kaom\nPassives in radius are Conquered by the Karui"))
+      local rIdx = probe.jewelRadiusIndex
+      if not rIdx then error("could not determine the jewel radius") end
+      local spec = build.spec
+      local attrNames = { Dexterity = true, Intelligence = true, Strength = true }
+      local legionAdditions = spec.tree.legion.additions
+      local sockets = {}
+      for id, node in pairs(spec.nodes) do
+        local tnode = spec.tree.nodes[id]
+        local radius = tnode and tnode.nodesInRadius and tnode.nodesInRadius[rIdx]
+        if node.type == "Socket" and not node.ascendancyName and id < 65536 and radius then
+          local s = { id = id, alloc = node.alloc and true or false,
+                      cost = node.alloc and 0 or (node.path and #node.path or -1),
+                      small = 0, attr = 0, notables = {}, keystones = {}, path = {} }
+          if not node.alloc and node.path then
+            for _, pn in ipairs(node.path) do s.path[#s.path + 1] = pn.id end
+          end
+          for nid in pairs(radius) do
+            local n = spec.nodes[nid]
+            if n and n.alloc and not n.ascendancyName then
+              if n.type == "Notable" then
+                s.notables[#s.notables + 1] = { id = nid, name = n.dn }
+              elseif n.type == "Keystone" then
+                s.keystones[#s.keystones + 1] = n.dn
+              elseif n.type == "Normal" then
+                if attrNames[n.dn] then s.attr = s.attr + 1 else s.small = s.small + 1 end
+              end
+            end
+          end
+          sockets[#sockets + 1] = s
+        end
+      end
+      local wanted = {}
+      for _, sid in ipairs(act.sockets or {}) do wanted[sid] = true end
+      local weights = act.weights or {}
+      local topN = act.top or 10
+      for _, s in ipairs(sockets) do
+        if wanted[s.id] then
+          local best = {}
+          for seed = act.seed_min or data.timelessJewelSeedMin[jewelType],
+                     act.seed_max or data.timelessJewelSeedMax[jewelType] do
+            local counts, score = {}, 0
+            for _, nt in ipairs(s.notables) do
+              local tbl = data.readLUT(seed, nt.id, jewelType)
+              local gid = tbl and tbl[1]
+              if gid and gid < data.timelessJewelAdditions then
+                local add = legionAdditions[gid + 1]
+                counts[add.id] = (counts[add.id] or 0) + 1
+                score = score + (weights[add.id] or 0)
+              end
+            end
+            if #best < topN or score > best[#best].score then
+              best[#best + 1] = { seed = seed, score = score, counts = counts }
+              table.sort(best, function(a, b) return a.score > b.score end)
+              if #best > topN then best[#best] = nil end
+            end
+          end
+          s.best = best
+        end
+      end
+      return { sockets = sockets }
     end
     error("unknown action type " .. tostring(act.type))
   end)

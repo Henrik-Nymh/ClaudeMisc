@@ -3,6 +3,14 @@
 Newest first. One entry per session where something non-trivial happened:
 date, what was done, what's left.
 
+## 2026-12-06: Owner's Storm Call Assassin, gear and Lethal Pride
+
+- Owner levelled the Storm Call Assassin (lvl 77): bought rings/amulet/belt from our searches,
+  all res capped. Next buy: The Apostate (+~1.8k life, +36% DPS; chaos res drops to 46%).
+- Added a `timeless_scan` action to the PoB driver: per jewel socket, allocated nodes in radius
+  and path; scores every Lethal Pride seed via PoB's LUTs. Best seeds for socket 26725 were
+  14023/16845, the same ones the reference builds use. Not exposed as a CLI command yet.
+
 ## 2026-12-01: New-character build comparison
 
 - Compared the owner's candidates in headless PoB (max hit, boss presets, DPS): crab Jugg,
