@@ -149,6 +149,7 @@ class Query:
     price_currency: str | None = None  # None = chaos equivalent
     ilvl_min: int | None = None
     links_min: int | None = None
+    es_min: int | None = None  # item's total energy shield (armour filter)
     level_max: int | None = None
     corrupted: bool | None = None
 
@@ -188,6 +189,8 @@ class Query:
             filters["misc_filters"] = {"filters": misc}
         if self.links_min is not None:
             filters["socket_filters"] = {"filters": {"links": {"min": self.links_min}}}
+        if self.es_min is not None:
+            filters["armour_filters"] = {"filters": {"es": {"min": self.es_min}}}
         if self.level_max is not None:
             filters["req_filters"] = {"filters": {"lvl": {"max": self.level_max}}}
         if filters:

@@ -248,6 +248,19 @@ for i, act in ipairs(req.actions or {}) do
     elseif act.type == "unequip" then
       local out = calcFunc({ repSlotName = act.slot, repItem = nil })
       return { stats = pick(out) }
+    elseif act.type == "armour_data" then
+      -- local defences per equipped armour slot (what The Apostate converts)
+      local env = build.calcsTab.mainEnv
+      local slots = {}
+      for _, slot in ipairs({ "Helmet", "Gloves", "Boots", "Body Armour", "Weapon 2" }) do
+        local it = env.player.itemList[slot]
+        if it then
+          local ad = it.armourData or {}
+          slots[#slots + 1] = { slot = slot, name = it.name, base = it.baseName, quality = it.quality,
+                                es = ad.EnergyShield or 0, armour = ad.Armour or 0, evasion = ad.Evasion or 0 }
+        end
+      end
+      return { slots = slots }
     elseif act.type == "timeless_scan" then
       -- Lethal Pride (jewel type 2) by default. For every main-tree jewel socket:
       -- allocated nodes in radius and the path cost; for act.sockets also score

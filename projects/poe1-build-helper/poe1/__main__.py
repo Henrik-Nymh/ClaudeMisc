@@ -111,6 +111,8 @@ def _common_query_opts(q: trade.Query, a) -> None:
         q.ilvl_min = a.ilvl_min
     if a.links_min is not None:
         q.links_min = a.links_min
+    if getattr(a, "es_min", None) is not None:
+        q.es_min = a.es_min
     if a.level_max is not None:
         q.level_max = a.level_max
     if a.corrupted is not None:
@@ -397,6 +399,7 @@ def main(argv: list[str] | None = None) -> int:
         s.add_argument("--currency", help="price currency id (chaos, divine, ...); default chaos equivalent")
         s.add_argument("--ilvl-min", type=int)
         s.add_argument("--links-min", type=int)
+        s.add_argument("--es-min", type=int, help="minimum total energy shield on the item")
         s.add_argument("--level-max", type=int, help="max required level")
         s.add_argument("--corrupted", choices=["yes", "no"])
         s.add_argument("--json", action="store_true", help="print the API request body instead")

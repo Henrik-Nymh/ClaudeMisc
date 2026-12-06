@@ -79,3 +79,6 @@ quirks, gotchas, decisions and why). Keep each one to a line or two.
   block/evade as average reduction (block builds show huge or infinite EHP): judge one-shot safety by max hit.
 - Trade searches for the owner: Instant Buyout only (`status: securable`). It is the default in
   `poe1` since 2026-12-05; don't hand out links with `online`.
+- The Apostate (PoB `ConvertArmourESToLife`): each armour slot's *local* ES becomes base Life,
+  then scaled by all life multipliers (~4.4 life per ES on the owner's build). Global ES mods don't count.
+  `armour_data` driver action shows local ES per slot; `trade query --es-min` filters on item ES.
