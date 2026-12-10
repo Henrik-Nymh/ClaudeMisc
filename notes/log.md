@@ -3,6 +3,16 @@
 Newest first. One entry per session where something non-trivial happened:
 date, what was done, what's left.
 
+## 2026-12-10: Apostate gear tuning (helmet, belt, rings)
+
+- Owner's build (lvl 90) does most of its damage via Sacrifice, which PoB computes from full
+  life. Steady-state model: life is recharge-limited (~63% before each cast), so ES recharge rate
+  (via Eternal Youth) and max life raise real damage, while cast speed only scales the
+  non-Sacrifice half. Pain Attunement caps it: life after cast must stay under 55%.
+- Ring pick: Behemoth Knuckle (mirrored, +178 life, 54% light) + Vengeance Circle (Fertile
+  20%) in place of Dread Whorl + Torment Coil: +~840 life, ~+10% DPS, same total ele res.
+- PoB does not apply `Catalyst:` lines to pasted rares (no mod tags): scale the mods by hand.
+
 ## 2026-12-06: Owner's Storm Call Assassin, gear and Lethal Pride
 
 - Owner levelled the Storm Call Assassin (lvl 77): bought rings/amulet/belt from our searches,
