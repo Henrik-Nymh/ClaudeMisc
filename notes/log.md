@@ -12,6 +12,9 @@ date, what was done, what's left.
 - Ring pick: Behemoth Knuckle (mirrored, +178 life, 54% light) + Vengeance Circle (Fertile
   20%) in place of Dread Whorl + Torment Coil: +~840 life, ~+10% DPS, same total ele res.
 - PoB does not apply `Catalyst:` lines to pasted rares (no mod tags): scale the mods by hand.
+- Res rebalance (lvl 91 export): Harvest fire->lightning on a ring plus two Fire&Chaos recrafts
+  caps lightning and keeps 73% chaos. Dissolution of the Flesh reserves life instead of losing it,
+  so max hit is against full life even while Sacrifice keeps current life low.
 
 ## 2026-12-06: Owner's Storm Call Assassin, gear and Lethal Pride
 
