@@ -191,6 +191,17 @@ for i, act in ipairs(req.actions or {}) do
         names[#names + 1] = node.dn
       end
       return { stats = pick(calcFunc({ addNodes = set })), name = table.concat(names, " + "), points = n }
+    elseif act.type == "list_nodes" then
+      -- nodes with id >= act.min_id (default 65536: cluster-jewel subgraphs)
+      local list = {}
+      for id, node in pairs(build.spec.nodes) do
+        if id >= (act.min_id or 65536) and not node.isProxy then
+          list[#list + 1] = { id = id, name = node.dn, type = node.type, allocated = node.alloc and true or false,
+                              points = node.alloc and 0 or (node.path and #node.path or -1), stats = node.sd }
+        end
+      end
+      table.sort(list, function(a, b) return a.id < b.id end)
+      return { nodes = list }
     elseif act.type == "node" then
       local node = build.spec.nodes[act.id]
       if not node then error("unknown node id " .. tostring(act.id)) end
