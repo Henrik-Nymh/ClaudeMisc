@@ -124,7 +124,12 @@ class StatFilter:
             value["max"] = _clean(self.max)
         if self.weight is not None:
             value["weight"] = _clean(self.weight)
-        f: dict = {"id": self.id}
+        # Option stats ("Area contains Olroth, ...") are listed as "<id>|<option>";
+        # the trade API wants the bare id with value.option.
+        stat_id, sep, option = self.id.partition("|")
+        if sep:
+            value["option"] = int(option) if option.isdigit() else option
+        f: dict = {"id": stat_id}
         if value:
             f["value"] = value
         return f

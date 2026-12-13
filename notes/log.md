@@ -3,6 +3,16 @@
 Newest first. One entry per session where something non-trivial happened:
 date, what was done, what's left.
 
+## 2026-12-13: Legacied Lineage boss access
+
+- Mapped access for the challenge's remaining bosses (Olroth, Lycia, Trialmaster, Farrul,
+  Simulacrum, Aul, Zorath). Recommended Olroth + Lycia for the owner's build (no ground DoT).
+- Olroth: a Knights of the Sun logbook only *may* spawn him (random, area level 81+); buy one
+  with the implicit "Area contains Olroth, Origin of the Fall" to guarantee him. His arena is a
+  sub-area (Runic Stronghold) behind a skull marker you blow up with explosives.
+- `poe1 trade`: option stats (`<id>|<option>` in PoB's TradeSiteStats) now map to
+  `value.option`, so `--stat "Area contains Olroth, Origin of the Fall"` works.
+
 ## 2026-12-10: Apostate gear tuning (helmet, belt, rings)
 
 - Owner's build (lvl 90) does most of its damage via Sacrifice, which PoB computes from full

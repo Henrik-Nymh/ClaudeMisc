@@ -229,6 +229,10 @@ class TradeTest(unittest.TestCase):
         payload = url[len(prefix):].replace("-", "+").replace("_", "/")
         self.assertEqual(json.loads(gzip.decompress(base64.b64decode(payload))), q.to_json())
 
+    def test_option_stat(self):
+        f = trade.StatFilter("implicit.stat_3159649981|4")
+        self.assertEqual(f.to_json(), {"id": "implicit.stat_3159649981", "value": {"option": 4}})
+
     def test_rate_limiter(self):
         rl = trade.RateLimiter()
         rl.after({"x-rate-limit-rules": "Ip", "x-rate-limit-ip": "5:10:60", "x-rate-limit-ip-state": "4:10:0"})
