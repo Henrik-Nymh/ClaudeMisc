@@ -10,6 +10,9 @@ date, what was done, what's left.
 - Olroth: a Knights of the Sun logbook only *may* spawn him (random, area level 81+); buy one
   with the implicit "Area contains Olroth, Origin of the Fall" to guarantee him. His arena is a
   sub-area (Runic Stronghold) behind a skull marker you blow up with explosives.
+- Owner killed Olroth (6/7) and skips Sanctum. Trialmaster: ~2-3% per map Ultimatum (T14+);
+  Inscribed Ultimatum does NOT guarantee him (I said so earlier, wrongly). Ultimatum Scarab
+  of Dueling used to guarantee him at round 10; not verified for 3.30.
 - `poe1 trade`: option stats (`<id>|<option>` in PoB's TradeSiteStats) now map to
   `value.option`, so `--stat "Area contains Olroth, Origin of the Fall"` works.
 
