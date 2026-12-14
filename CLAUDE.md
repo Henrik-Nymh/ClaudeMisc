@@ -82,3 +82,5 @@ quirks, gotchas, decisions and why). Keep each one to a line or two.
 - The Apostate (PoB `ConvertArmourESToLife`): each armour slot's *local* ES becomes base Life,
   then scaled by all life multipliers (~4.4 life per ES on the owner's build). Global ES mods don't count.
   `armour_data` driver action shows local ES per slot; `trade query --es-min` filters on item ES.
+- The in-game character sheet ignores enemy conditions; PoB applies them (e.g. Assassin's Knife in the
+  Back: 100% more crit vs enemies not on low life). Trace a stat with the `mod_sources` driver action.

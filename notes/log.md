@@ -16,6 +16,9 @@ date, what was done, what's left.
 - Wand check (my9, 15 Withered): hits are ~93% chaos (Sacrifice), 0 physical, so the wand's
   108% phys and 46% proj speed do nothing. Spell crit 103% is needed (crit 95% without it).
   Best swap: proj speed -> cast speed (PoB +20%, ~half real); +1 spell gems +3%; spell dmg 105% +4%.
+- Owner saw 61% crit in game vs PoB 100%: Knife in the Back doubles crit vs enemies above 50%
+  life (game sheet ignores it). Under 50%: crit ~54% (PoB) but +100% multi; DPS -22%. Added
+  `mod_sources` driver action (tabulates a main-skill stat with sources and conditions).
 - `poe1 trade`: option stats (`<id>|<option>` in PoB's TradeSiteStats) now map to
   `value.option`, so `--stat "Area contains Olroth, Origin of the Fall"` works.
 

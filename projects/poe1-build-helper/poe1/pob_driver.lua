@@ -202,6 +202,29 @@ for i, act in ipairs(req.actions or {}) do
       end
       table.sort(list, function(a, b) return a.id < b.id end)
       return { nodes = list }
+    elseif act.type == "mod_sources" then
+      -- where a main-skill stat comes from: every mod for act.names with its source and conditions
+      local env = build.calcsTab.mainEnv
+      local skill = env.player.mainSkill
+      local rows = {}
+      for _, modType in ipairs(act.mod_types or { "BASE", "INC", "MORE", "OVERRIDE" }) do
+        for _, row in ipairs(skill.skillModList:Tabulate(modType, skill.skillCfg, unpack(act.names))) do
+          local m, conds = row.mod, {}
+          for _, tag in ipairs(m) do
+            local parts = { tag.type }
+            for _, k in ipairs({ "var", "actor", "skillType", "stat", "threshold", "neg" }) do
+              if tag[k] ~= nil then parts[#parts + 1] = k .. "=" .. tostring(tag[k]) end
+            end
+            if tag.varList then parts[#parts + 1] = "varList=" .. table.concat(tag.varList, "|") end
+            conds[#conds + 1] = table.concat(parts, " ")
+          end
+          rows[#rows + 1] = { type = modType, name = m.name, value = row.value, source = tostring(m.source),
+                              conditions = table.concat(conds, "; ") }
+        end
+      end
+      local o = env.player.output
+      return { skill = skill.activeEffect.grantedEffect.name, rows = rows,
+               output = { CritChance = o.CritChance, CritMultiplier = o.CritMultiplier } }
     elseif act.type == "node" then
       local node = build.spec.nodes[act.id]
       if not node then error("unknown node id " .. tostring(act.id)) end
