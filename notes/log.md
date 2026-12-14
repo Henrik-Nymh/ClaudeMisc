@@ -25,6 +25,10 @@ date, what was done, what's left.
 - Wand shortlist (PoB, vs current): Apocalypse Charm (Profane, 31% CS + 106% crit, 3 div) +23-24% in
   all phases; Agony Scratch (Demon's Horn, 34% SD implicit, 4 div) +18-19%; Beast Weaver +18-27%.
   Implicit 14% CS vs 34% SD: PoB +5% for CS, about even once cast speed is discounted.
+- Maven invitations (3.24+ no drops; Kirac gives them once the Maven has witnessed all bosses):
+  Twisted = Elder guardian maps ("Map is occupied by ..."), Elderslayers = citadel maps, Remembered =
+  Memory of Loneliness/Trauma/Reverence (Memory Trace on the Atlas). Trade ids implicit.stat_3624393862|n,
+  implicit.stat_2563183002|n.
 - `poe1 trade`: option stats (`<id>|<option>` in PoB's TradeSiteStats) now map to
   `value.option`, so `--stat "Area contains Olroth, Origin of the Fall"` works.
 
