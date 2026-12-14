@@ -22,6 +22,9 @@ date, what was done, what's left.
 - Mystical Infusion (via Forbidden Flame/Flesh: spell crit bifurcates, 30% less crit): +38% DPS over
   50% enemy life, +28% under. With it, wand 103% spell crit ~= +35% multi (multi -1%/-3%); as an
   extra mod +35% multi beats +60% crit. Beast Weaver (2 div, CS+multi) +20%/+18% with MI.
+- Wand shortlist (PoB, vs current): Apocalypse Charm (Profane, 31% CS + 106% crit, 3 div) +23-24% in
+  all phases; Agony Scratch (Demon's Horn, 34% SD implicit, 4 div) +18-19%; Beast Weaver +18-27%.
+  Implicit 14% CS vs 34% SD: PoB +5% for CS, about even once cast speed is discounted.
 - `poe1 trade`: option stats (`<id>|<option>` in PoB's TradeSiteStats) now map to
   `value.option`, so `--stat "Area contains Olroth, Origin of the Fall"` works.
 
