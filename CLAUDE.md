@@ -84,3 +84,5 @@ quirks, gotchas, decisions and why). Keep each one to a line or two.
   `armour_data` driver action shows local ES per slot; `trade query --es-min` filters on item ES.
 - The in-game character sheet ignores enemy conditions; PoB applies them (e.g. Assassin's Knife in the
   Back: 100% more crit vs enemies not on low life). Trace a stat with the `mod_sources` driver action.
+- Adding an ascendancy node id to `<Spec nodes>` does not allocate it headless. To simulate a node from
+  Forbidden Flame/Flesh, append its stat lines to an equipped item's text instead.

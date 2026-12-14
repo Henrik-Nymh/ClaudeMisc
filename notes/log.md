@@ -19,6 +19,9 @@ date, what was done, what's left.
 - Owner saw 61% crit in game vs PoB 100%: Knife in the Back doubles crit vs enemies above 50%
   life (game sheet ignores it). Under 50%: crit ~54% (PoB) but +100% multi; DPS -22%. Added
   `mod_sources` driver action (tabulates a main-skill stat with sources and conditions).
+- Mystical Infusion (via Forbidden Flame/Flesh: spell crit bifurcates, 30% less crit): +38% DPS over
+  50% enemy life, +28% under. With it, wand 103% spell crit ~= +35% multi (multi -1%/-3%); as an
+  extra mod +35% multi beats +60% crit. Beast Weaver (2 div, CS+multi) +20%/+18% with MI.
 - `poe1 trade`: option stats (`<id>|<option>` in PoB's TradeSiteStats) now map to
   `value.option`, so `--stat "Area contains Olroth, Origin of the Fall"` works.
 
