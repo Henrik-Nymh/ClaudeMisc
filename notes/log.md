@@ -13,6 +13,9 @@ date, what was done, what's left.
 - Owner killed Olroth (6/7) and skips Sanctum. Trialmaster: ~2-3% per map Ultimatum (T14+);
   Inscribed Ultimatum does NOT guarantee him (I said so earlier, wrongly). Ultimatum Scarab
   of Dueling used to guarantee him at round 10; not verified for 3.30.
+- Wand check (my9, 15 Withered): hits are ~93% chaos (Sacrifice), 0 physical, so the wand's
+  108% phys and 46% proj speed do nothing. Spell crit 103% is needed (crit 95% without it).
+  Best swap: proj speed -> cast speed (PoB +20%, ~half real); +1 spell gems +3%; spell dmg 105% +4%.
 - `poe1 trade`: option stats (`<id>|<option>` in PoB's TradeSiteStats) now map to
   `value.option`, so `--stat "Area contains Olroth, Origin of the Fall"` works.
 
