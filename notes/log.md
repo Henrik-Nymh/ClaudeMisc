@@ -29,6 +29,9 @@ date, what was done, what's left.
   Twisted = Elder guardian maps ("Map is occupied by ..."), Elderslayers = citadel maps, Remembered =
   Memory of Loneliness/Trauma/Reverence (Memory Trace on the Atlas). Trade ids implicit.stat_3624393862|n,
   implicit.stat_2563183002|n.
+- In-game sheet shows Storm Call ~44% lightning, but vs a boss PoB has ~7%: Withered/Despair
+  amplify only chaos and boss resist cuts lightning. So elemental scaling (incl. the Harvest
+  "quality -> elemental damage" weapon enchant) is worth ~0 for this build. Added `output_keys` action.
 - `poe1 trade`: option stats (`<id>|<option>` in PoB's TradeSiteStats) now map to
   `value.option`, so `--stat "Area contains Olroth, Origin of the Fall"` works.
 

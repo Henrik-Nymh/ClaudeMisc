@@ -202,6 +202,17 @@ for i, act in ipairs(req.actions or {}) do
       end
       table.sort(list, function(a, b) return a.id < b.id end)
       return { nodes = list }
+    elseif act.type == "output_keys" then
+      -- numeric main-skill outputs whose key contains any of act.patterns (plain substring match)
+      local o, res = build.calcsTab.mainEnv.player.output, {}
+      for k, v in pairs(o) do
+        if type(v) == "number" then
+          for _, p in ipairs(act.patterns or { "" }) do
+            if k:find(p, 1, true) then res[k] = v; break end
+          end
+        end
+      end
+      return { output = res }
     elseif act.type == "mod_sources" then
       -- where a main-skill stat comes from: every mod for act.names with its source and conditions
       local env = build.calcsTab.mainEnv
