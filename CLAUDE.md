@@ -88,3 +88,5 @@ quirks, gotchas, decisions and why). Keep each one to a line or two.
   Forbidden Flame/Flesh, append its stat lines to an equipped item's text instead.
 - Current league challenge guide: CraniumViolence's site (github.io is not allowlisted), but its repo
   `github.com/CraniumViolence/craniumviolence.github.io` has the text in `league.txt`. Shallow-clone it.
+- PoB's Pact uptime (CalcOffence) uses the Pact gem's own cooldown and ignores a trigger craft's
+  longer cooldown (e.g. the 8 s wand craft). Rescale: uptime = empowered casts / cast rate / real cycle.

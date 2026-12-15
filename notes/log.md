@@ -3,6 +3,18 @@
 Newest first. One entry per session where something non-trivial happened:
 date, what was done, what's left.
 
+## 2026-12-15: Jewel prefixes, Peddler's Produce II, Pact trigger
+
+- Jewel prefixes on a Cobalt jewel for the owner's build: % life (+3-4% DPS via Sacrifice) and
+  +15-18% crit multi with Lightning Skills (+3-5%) are the best; faster start of ES recharge is
+  0 DPS (2.00 -> 1.89 s delay). Crit chance suffixes are ~0 while crit is capped.
+- Peddler's Produce II recipes: 3x T15 -> T16; 3 identical uniques; influenced amulet + R/G/B
+  gem; full same-influence rare set or (3.30) 3 identified rares with the same name -> Exalted.
+- Pact of Beidat in the trigger-craft wand: PoB's Pact uptime uses the Pact's own 4 s cooldown,
+  not the craft's 8 s. Cooldown Recovery (fixed level 1, 35% at 20q) cuts the trigger to ~5.9 s
+  (owner confirmed ~6 s). Real gain ~+4% DPS; PoB overstates Pact by ~8%.
+- Headless PoB life is ~5% above the export on the owner's builds (constant; ratios still fine).
+
 ## 2026-12-13: Legacied Lineage boss access
 
 - Mapped access for the challenge's remaining bosses (Olroth, Lycia, Trialmaster, Farrul,
