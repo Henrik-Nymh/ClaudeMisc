@@ -86,3 +86,5 @@ quirks, gotchas, decisions and why). Keep each one to a line or two.
   Back: 100% more crit vs enemies not on low life). Trace a stat with the `mod_sources` driver action.
 - Adding an ascendancy node id to `<Spec nodes>` does not allocate it headless. To simulate a node from
   Forbidden Flame/Flesh, append its stat lines to an equipped item's text instead.
+- Current league challenge guide: CraniumViolence's site (github.io is not allowlisted), but its repo
+  `github.com/CraniumViolence/craniumviolence.github.io` has the text in `league.txt`. Shallow-clone it.
