@@ -90,3 +90,7 @@ quirks, gotchas, decisions and why). Keep each one to a line or two.
   `github.com/CraniumViolence/craniumviolence.github.io` has the text in `league.txt`. Shallow-clone it.
 - PoB's Pact uptime (CalcOffence) uses the Pact gem's own cooldown and ignores a trigger craft's
   longer cooldown (e.g. the 8 s wand craft). Rescale: uptime = empowered casts / cast rate / real cycle.
+- The owner's PoB exports have flasks inactive and Intensity 0. For realistic numbers, add
+  `active="true"` to the Flask 2-5 `<Slot>`s and set `intensifyIntensity` (plus Withered stacks).
+- Anoint scans over TreeData `recipe` must skip nodes with `ascendancyName`: PoB happily applies
+  "Allocates <ascendancy node>" on an amulet, which is not possible in game.

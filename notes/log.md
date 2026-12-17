@@ -3,6 +3,19 @@
 Newest first. One entry per session where something non-trivial happened:
 date, what was done, what's left.
 
+## 2026-12-17: Upgrade ranking after Mystical Infusion (lvl 94)
+
+- Owner added Forbidden Flame/Flesh (Mystical Infusion); export DPS 5.0M -> 7.06M. Their export has
+  flasks off and Intensity 0; with Withered 15, flasks on and Intensity 2 PoB gives ~23.7M (>50%).
+- Nadir Mode sits in socket 36634, which they unallocated to afford the Forbidden sockets: it does
+  nothing. Re-allocating (1 point) is +8-9% at Intensity 2.
+- The amulet has no anoint. Discipline and Training +7% and +620 life; Doom Cast +9% (>50%) / +7.5%.
+  Less Duration -> Void Manipulation +5%. These three together: +22-23% and +620 life.
+- Watcher's Eye: Precision crit multi +6-8%, Zealotry consecrated damage taken +7%. Bottled Faith
+  +18.5% (~25 div). Greater Spell Echo 3/20 +33% (~60 div), mostly per-cast damage. Annihilation
+  (3 points) +12%. Knife in the Back -> For the Jugular is a mirror image (same boss kill time).
+- With bifurcating crit, crit chance keeps scaling to 100% pre-bifurcation (p^2 double crits).
+
 ## 2026-12-15: Jewel prefixes, Peddler's Produce II, Pact trigger
 
 - Jewel prefixes on a Cobalt jewel for the owner's build: % life (+3-4% DPS via Sacrifice) and
