@@ -11,6 +11,10 @@ date, what was done, what's left.
   new amulet (crit multi, life, ~10 all res) with Discipline and Training, new gloves without fire res
   -> +15.8% / +14.4% DPS and +674 life, all res capped (F77/C77/Ch79). The Str/Int hybrid and the
   ring phys/chaos crafts are veiled (Syndicate unlocks), so the plan uses the plain Str craft.
+- Candidate amulet "Hate Braid" (32 multi, 129 life, 14 all res, 26 crit, 7 div) in the plan:
+  Frenetic +12%, D&T +18-19% (+916 life), Force of Darkness (Prismatic+2x Opalescent) +26%.
+  Its "Damage while Leeching" craft is 0% unless leeching (+3.6% if on); the only leech source is
+  the gloves' Eater implicit, so new gloves would kill it.
 
 - Grim Fates: Arkhon = Shaper, Malignance = Elder alone (area 83 only, no uber), Unraveller =
   Shaper+Elder, Dreadful = Incarnation of Dread. Uber keys (area 85): 4x Cosmic (Shaper),
