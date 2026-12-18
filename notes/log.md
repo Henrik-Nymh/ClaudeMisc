@@ -5,6 +5,13 @@ date, what was done, what's left.
 
 ## 2026-12-18: Grim Fates, Coven Queen, Mageblood
 
+- Owner equipped Mageblood + all four Enkindled flasks + Bottled Faith, and re-allocated Nadir Mode
+  (lvl 95, https://pobb.in/_h22A-5a9d3J). Realistic config: 28.8M / 23.2M DPS, life 14.3k, res totals
+  F141/C123/L126/Ch94. Plan: helmet chaos craft -> +30 Str (+1%, Iron Will makes Str spell damage),
+  new amulet (crit multi, life, ~10 all res) with Discipline and Training, new gloves without fire res
+  -> +15.8% / +14.4% DPS and +674 life, all res capped (F77/C77/Ch79). The Str/Int hybrid and the
+  ring phys/chaos crafts are veiled (Syndicate unlocks), so the plan uses the plain Str craft.
+
 - Grim Fates: Arkhon = Shaper, Malignance = Elder alone (area 83 only, no uber), Unraveller =
   Shaper+Elder, Dreadful = Incarnation of Dread. Uber keys (area 85): 4x Cosmic (Shaper),
   4x Decaying (Uber Elder), 4x Reverent (Dread). Invoke at the map device under Eldritch options.
