@@ -94,3 +94,5 @@ quirks, gotchas, decisions and why). Keep each one to a line or two.
   `active="true"` to the Flask 2-5 `<Slot>`s and set `intensifyIntensity` (plus Withered stacks).
 - Anoint scans over TreeData `recipe` must skip nodes with `ascendancyName`: PoB happily applies
   "Allocates <ascendancy node>" on an amulet, which is not possible in game.
+- The same "during Effect" mod on two magic flasks does not stack (PoB keys flask mods by stat
+  and keeps the highest). Give each Mageblood flask a different suffix.

@@ -14,6 +14,13 @@ date, what was done, what's left.
   a 25% effect prefix, and Bottled Faith in slot 1 (no life flask). That setup on the owner's
   build: +5-6% DPS, chaos 75 with spare, ~45-65% ele overcap to move off gear, move x2.19;
   with Bottled Faith +18-27%.
+- Per-flask value under Mageblood (vs the full Enkindled set): Amethyst is mandatory (without it
+  chaos res 75 -> 27); unenkindled Silver -8.5%, Quicksilver -7.5%, Diamond -3.6%. A second
+  crit-chance suffix (Diamond of Incision) adds 0%. Sulphur of Incision instead of Quicksilver is
+  +7.8% DPS but move x2.19 -> x1.38.
+- Res swaps on top of that: spare F67/C49/L52/Chaos 20. Amulet cold -> crit multi +9.8%, gloves
+  fire -> life +4.7% and +414 life, one chaos craft -> damage. Combo +16.7%/+13.8%, ends
+  F79/C79/L127/Ch80.
 
 ## 2026-12-17: Upgrade ranking after Mystical Infusion (lvl 94)
 
