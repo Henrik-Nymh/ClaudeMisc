@@ -3,6 +3,18 @@
 Newest first. One entry per session where something non-trivial happened:
 date, what was done, what's left.
 
+## 2026-12-18: Grim Fates, Coven Queen, Mageblood
+
+- Grim Fates: Arkhon = Shaper, Malignance = Elder alone (area 83 only, no uber), Unraveller =
+  Shaper+Elder, Dreadful = Incarnation of Dread. Uber keys (area 85): 4x Cosmic (Shaper),
+  4x Decaying (Uber Elder), 4x Reverent (Dread). Invoke at the map device under Eldritch options.
+- Owner dropped a 4-flask Mageblood (~240-256 div). With their current flasks it is -11% DPS and
+  -46% chaos res in PoB (belt slot loss). The owner's reference build (lvl 98, mirror-tier) runs
+  Diamond/Silver/Amethyst of the Rainbow/Quicksilver of Incision, all Enkindled (70% effect) plus
+  a 25% effect prefix, and Bottled Faith in slot 1 (no life flask). That setup on the owner's
+  build: +5-6% DPS, chaos 75 with spare, ~45-65% ele overcap to move off gear, move x2.19;
+  with Bottled Faith +18-27%.
+
 ## 2026-12-17: Upgrade ranking after Mystical Infusion (lvl 94)
 
 - Owner added Forbidden Flame/Flesh (Mystical Infusion); export DPS 5.0M -> 7.06M. Their export has
