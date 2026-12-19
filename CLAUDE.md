@@ -96,3 +96,6 @@ quirks, gotchas, decisions and why). Keep each one to a line or two.
   "Allocates <ascendancy node>" on an amulet, which is not possible in game.
 - The same "during Effect" mod on two magic flasks does not stack (PoB keys flask mods by stat
   and keeps the highest). Give each Mageblood flask a different suffix.
+- The owner runs Eternal Youth: life recharges instead of ES, so "ES Recharge Rate" mods are valuable
+  (never call them useless). PoB shows it as `LifeRecharge`. PoB ignores "chance to Unnerve on Hit";
+  set `conditionEnemyUnnerved` instead.

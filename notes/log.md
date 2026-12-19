@@ -15,6 +15,9 @@ date, what was done, what's left.
   Frenetic +12%, D&T +18-19% (+916 life), Force of Darkness (Prismatic+2x Opalescent) +26%.
   Its "Damage while Leeching" craft is 0% unless leeching (+3.6% if on); the only leech source is
   the gloves' Eater implicit, so new gloves would kill it.
+- Bought Maelstrom Scarab (38 multi, 128 life, 11 all res, 1 div); D&T anoint (0.5 div) for now.
+  Gloves: Bramble Paw (Sage, 257 ES, 94 life, 37% recharge, 0.4% chaos leech, Unnerve) with a
+  cold/chaos craft: +6-7.5% DPS, +640 life, +11.7-13.1% with Unnerve on.
 
 - Grim Fates: Arkhon = Shaper, Malignance = Elder alone (area 83 only, no uber), Unraveller =
   Shaper+Elder, Dreadful = Incarnation of Dread. Uber keys (area 85): 4x Cosmic (Shaper),
