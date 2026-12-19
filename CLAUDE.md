@@ -99,3 +99,6 @@ quirks, gotchas, decisions and why). Keep each one to a line or two.
 - The owner runs Eternal Youth: life recharges instead of ES, so "ES Recharge Rate" mods are valuable
   (never call them useless). PoB shows it as `LifeRecharge`. PoB ignores "chance to Unnerve on Hit";
   set `conditionEnemyUnnerved` instead.
+- The owner's Stormshroud + Silver Flask of Bog Moss (under Mageblood, >100% avoid shock) gives 100% avoid
+  on all elemental ailments; Diamond of the Iguana covers bleed. Never call Bog Moss a free suffix.
+  Dissolution + Eternal Youth stop recovering while any DoT ticks, so DoT avoidance matters a lot.
