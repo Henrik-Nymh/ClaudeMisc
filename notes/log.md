@@ -18,6 +18,11 @@ date, what was done, what's left.
 - Bought Maelstrom Scarab (38 multi, 128 life, 11 all res, 1 div); D&T anoint (0.5 div) for now.
   Gloves: Bramble Paw (Sage, 257 ES, 94 life, 37% recharge, 0.4% chaos leech, Unnerve) with a
   cold/chaos craft: +6-7.5% DPS, +640 life, +11.7-13.1% with Unnerve on.
+- Build after purchases (https://pobb.in/uY2L_l21LFyI, owner nearly out of currency): 38.0M / 30.9M
+  realistic (Unnerve on), life 15.8k. Free/cheap left: Agility -> Might (+1.3%, +80 life, Dex 80/73),
+  helmet craft -> +30 Str (+1.3%, but fire margin drops to 1%), Greater Corrupted Carapace (+3.9%).
+  Next level points: Nimbleness 3p +10.4%, Coordination 2p +5.6%, Quick Recovery 3p +6.6% +724 life.
+  PoB gives 0 for Scholar's/Smouldering Leg "bonuses from equipped" mods (likely unsupported).
 
 - Grim Fates: Arkhon = Shaper, Malignance = Elder alone (area 83 only, no uber), Unraveller =
   Shaper+Elder, Dreadful = Incarnation of Dread. Uber keys (area 85): 4x Cosmic (Shaper),
