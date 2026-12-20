@@ -3,6 +3,15 @@
 Newest first. One entry per session where something non-trivial happened:
 date, what was done, what's left.
 
+## 2026-12-20: Next upgrades with ~53 div
+
+- Build https://pobb.in/tyLgoPo4k5Cy (Arakaali/Shakari, Greater Charred Leg, life+multi jewel):
+  realistic 40.3M / 32.9M, life 16.1k. poe.ninja: Greater Spell Echo 1/20 50 div, 3/20 55 div.
+- PoB: GSE 3/20 +32.9%, GSE 1/20 +24.2%, WE third mod (Zealotry 15% cast speed +7%, Precision
+  +30% multi +7.4/5.6%, consecrated +6.4%), Force of Darkness +6.6/5.3% but -631 life, Void
+  Manipulation for Less Duration +5.2%, Gr. Corrupted Carapace +3.9%, Gr. Warden's Arm 7% +3% +318 life.
+  Watcher's Eye variants are not priced separately on poe.ninja.
+
 ## 2026-12-18: Grim Fates, Coven Queen, Mageblood
 
 - Owner equipped Mageblood + all four Enkindled flasks + Bottled Faith, and re-allocated Nadir Mode
