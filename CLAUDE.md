@@ -102,3 +102,6 @@ quirks, gotchas, decisions and why). Keep each one to a line or two.
 - The owner's Stormshroud + Silver Flask of Bog Moss (under Mageblood, >100% avoid shock) gives 100% avoid
   on all elemental ailments; Diamond of the Iguana covers bleed. Never call Bog Moss a free suffix.
   Dissolution + Eternal Youth stop recovering while any DoT ticks, so DoT avoidance matters a lot.
+- Eldritch Ichor rolls Eater of Worlds implicits (helmet: ES Recharge Rate, spell damage), Ember rolls
+  Searing Exarch ones (cast speed). Lesser tier has no "in your Presence" variants: best plain odds.
+  Under Apostate, "increased ES from Equipped Gloves and Boots" gives no life (PoB converts only local ES).

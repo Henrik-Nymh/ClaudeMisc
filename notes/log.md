@@ -3,6 +3,16 @@
 Newest first. One entry per session where something non-trivial happened:
 date, what was done, what's left.
 
+## 2026-12-21: Grim Fates and eldritch helmet implicits
+
+- Grim Fate drops: one invoked Fate on the map boss is enough for a chance (poedb, CraniumViolence
+  guide). Tier 3 = two or three copies of the same Fate. No source says tier/count raises the odds.
+- Helmet listing (Lich's Circlet, 397 ES, +144 life, 36% ESR, 10 div) vs current Havoc Crown, after
+  GSE 3/20 (53.6M / 43.7M): +584 life, +5.1% / +6.2% DPS, +3% life recharge. Recraft fire/chaos res.
+- Eldritch implicits (PoB, current helmet): Ichor ESR 21-24% gives +10-11% life recharge; Ember
+  cast speed 11% +4.1% DPS; Ichor spell damage 24% +2.2%; spell crit and added lightning ~0.
+  Per-currency odds ~5.8%; Lesser tier has no presence variants, so its plain odds are best.
+
 ## 2026-12-20: Next upgrades with ~53 div
 
 - Build https://pobb.in/tyLgoPo4k5Cy (Arakaali/Shakari, Greater Charred Leg, life+multi jewel):
