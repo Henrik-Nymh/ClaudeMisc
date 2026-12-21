@@ -105,3 +105,5 @@ quirks, gotchas, decisions and why). Keep each one to a line or two.
 - Eldritch Ichor rolls Eater of Worlds implicits (helmet: ES Recharge Rate, spell damage), Ember rolls
   Searing Exarch ones (cast speed). Lesser tier has no "in your Presence" variants: best plain odds.
   Under Apostate, "increased ES from Equipped Gloves and Boots" gives no life (PoB converts only local ES).
+- Life regen is negligible on the owner's build (Eternal Youth: 50% less regen; ~111/s vs ~16k/s life
+  recharge). Don't recommend "increased Life Regeneration rate"; ES Recharge Rate is what scales recovery.

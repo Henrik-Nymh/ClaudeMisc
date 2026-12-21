@@ -3,6 +3,16 @@
 Newest first. One entry per session where something non-trivial happened:
 date, what was done, what's left.
 
+## 2026-12-21: New boots, eldritch implicits for boots
+
+- Build https://pobb.in/eqoFehvSS2-X (Rage Visage helmet with Ichor 22% ESR + Ember 9% cast,
+  Kraken Hoof boots): realistic 48.6M, life 18.5k, life recharge 16.3k/s, regen 111/s.
+  Fire res 76/77 with 0 overcap, lightning +94 overcap.
+- PoB boots implicits: Exarch 5% action speed +4.1% DPS (1.9% odds per Ember, the old boots had 4%),
+  CDR 8% +0.8%, life regen 10% only +11 life/s. The current endurance-charge implicit does nothing.
+- Advice: recraft helmet rarity -> fire/chaos res (fire +14 overcap), Ember for action speed,
+  Ichor for poison avoid (poison avoid is 0, PoB can't value it).
+
 ## 2026-12-21: Grim Fates and eldritch helmet implicits
 
 - Grim Fate drops: one invoked Fate on the map boss is enough for a chance (poedb, CraniumViolence
